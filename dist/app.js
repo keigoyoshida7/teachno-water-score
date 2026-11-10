@@ -4,8 +4,11 @@
   const $ = (id) => document.getElementById(id);
   const flow = new TeaFlow();
   const water = new TeaWater(flow);
+  const waves = new TeaWaves(flow);
   const audio = new TeaAudio();
   const canvas = $('basin');
+  const canvas3d = $('space3d');
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
   const ctx = canvas.getContext('2d');
   const cueButtons = [...document.querySelectorAll('[data-cue]')];
   const viewButtons = [...document.querySelectorAll('[data-view]')];
@@ -21,9 +24,10 @@
     '水槽の流れがほどけ、器の音の間隔が開いていく。'
   ];
   const viewText = {
-    surface: ['上面 · 水面の描画', 'Ø 6.0 m', '水面を照らす光と流れの可視化'],
+    surface: ['Box300 · 水面シェーダー', 'Ø 6.0 m', 'ドラッグで回転 · ホイール / ピンチでズーム'],
+    stream: ['Box300 · 流速場の流線', 'Ø 6.0 m', '流れが立ち上がると線を表示 · 浸出から試せます'],
     sensor: ['上面 · 天井カメラ', '12 区画', '明るさと外周の目盛は、区画で捉えた運動の強さ'],
-    plan: ['平面 · 会場配置', '12 × 12 m', '破線は観覧境界 Ø 9 m。四隅の白い点はスピーカー']
+    plan: ['平面 · 企画書の設置範囲', '12 × 12 m', '破線は観覧境界 Ø 9 m。四隅の白い点はスピーカー']
   };
   const font = 'YuMincho, "Yu Mincho", "游明朝", serif';
   const sectors = new Float32Array(sectorCount);
@@ -61,6 +65,8 @@
   let w = 0;
   let h = 0;
   let dpr = 1;
+  let scene = null;
+  let spatialUnavailable = false;
 
   const elapsed = (value) => {
     const seconds = Math.floor(value);
@@ -73,12 +79,13 @@
   const fader = () => Number($('fader').value) / 100;
 
   function resize() {
-    const { width, height } = canvas.getBoundingClientRect();
+    const { width, height } = $('stage').getBoundingClientRect();
     w = width;
     h = height;
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
+    if (scene) scene.resize(w, h);
     dirty = true;
   }
 
@@ -92,6 +99,11 @@
     const mix = Number($('mix').value);
     $('mix-value').value = mix < 33 ? '拡散が強い' : mix > 66 ? '拡散が弱い' : '中';
     $('fader-row').hidden = activeMode() !== 'fader';
+    if (selectedView === 'stream' && scene) {
+      const caption = pump > .05 || sectors.some((level) => level > .02)
+        ? '計算した速度場を線で表示 · ドラッグで回転' : viewText.stream[2];
+      if ($('view-caption').textContent !== caption) $('view-caption').textContent = caption;
+    }
     const messages = [];
     if (!$('tea-ok').checked && inputMode() === 'tea') messages.push('茶の追跡を失い、手動に切り替わりました。');
     if (!$('ceiling-ok').checked) messages.push('天井カメラを失い、待機ミックスに移行。');
@@ -130,7 +142,9 @@
     carry = 0;
     sectors.fill(0);
     flow.reset();
+    waves.reset();
     water.reset();
+    if (scene) scene.reset();
     // Warm-start later cues along the programmed score so the water keeps its prior history.
     if (t && !stopped) {
       const mix = Number($('mix').value) / 100;
@@ -138,6 +152,7 @@
         const drive = activeMode() === 'fader' ? fader() : program(tick / 90);
         pump += (drive - pump) * 0.007;
         flow.step(pump, mix);
+        waves.step(pump);
       }
       sense(0.5);
       water.update(0.04, pump);
@@ -175,6 +190,7 @@
     const mix = Number($('mix').value) / 100;
     while (carry >= 1) {
       flow.step(pump, mix);
+      waves.step(pump);
       carry -= 1;
     }
     sense(dt);
@@ -366,17 +382,63 @@
       setRunning(true);
     });
   }
+  function current3D() {
+    return scene && (selectedView === 'surface' || selectedView === 'stream');
+  }
+
+  function setView(mode) {
+    selectedView = mode;
+    for (const tab of viewButtons) tab.setAttribute('aria-pressed', tab.dataset.view === mode);
+    const spatial = Boolean(current3D());
+    canvas.hidden = spatial;
+    canvas3d.hidden = !spatial;
+    $('camera-bar').hidden = !spatial;
+    $('speed-legend').hidden = !spatial || mode !== 'stream';
+    const [name, unit, caption] = !spatial && mode === 'surface'
+      ? ['上面 · 水面', 'Ø 6.0 m', spatialUnavailable ? 'この環境では上面表示を使用しています。' : 'Box300の3D表示を読み込み中']
+      : viewText[mode];
+    $('view-label').textContent = name;
+    $('view-unit').textContent = unit;
+    $('view-caption').textContent = caption;
+    if (spatial) scene.setMode(mode);
+    dirty = true;
+  }
   for (const button of viewButtons) {
+    button.addEventListener('click', () => setView(button.dataset.view));
+  }
+  for (const button of cameraButtons) {
     button.addEventListener('click', () => {
-      selectedView = button.dataset.view;
-      for (const tab of viewButtons) tab.setAttribute('aria-pressed', tab === button);
-      const [name, unit, caption] = viewText[selectedView];
-      $('view-label').textContent = name;
-      $('view-unit').textContent = unit;
-      $('view-caption').textContent = caption;
-      dirty = true;
+      if (!scene) return;
+      scene.setCamera(button.dataset.camera);
+      for (const preset of cameraButtons) preset.setAttribute('aria-pressed', preset === button);
     });
   }
+  $('fullscreen').hidden = !document.fullscreenEnabled;
+  $('fullscreen').addEventListener('click', async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await $('stage').requestFullscreen();
+  });
+  setView('surface');
+  import('./scene3d.js').then(({ TeaScene }) => {
+    scene = new TeaScene(canvas3d, flow, water, waves, () => {
+      for (const preset of cameraButtons) preset.setAttribute('aria-pressed', 'false');
+    });
+    canvas3d.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      if (selectedView === 'stream') setView('surface');
+      spatialUnavailable = true;
+      scene = null;
+      document.querySelector('[data-view="stream"]').hidden = true;
+      setView(selectedView);
+    });
+    scene.resize(w, h);
+    setView(selectedView);
+  }).catch((error) => {
+    console.warn('3D view unavailable', error);
+    spatialUnavailable = true;
+    document.querySelector('[data-view="stream"]').hidden = true;
+    setView(selectedView === 'stream' ? 'surface' : selectedView);
+  });
   new ResizeObserver(resize).observe($('stage'));
   window.addEventListener('resize', resize);
   resize();
@@ -393,10 +455,9 @@
         nextUI = now + 125;
       }
     }
-    if (wasRunning || dirty) {
-      draw();
-      dirty = false;
-    }
+    if (current3D()) scene.render(dt, t, pump, wasRunning);
+    else if (wasRunning || dirty) draw();
+    dirty = false;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
