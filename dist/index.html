@@ -91,6 +91,13 @@
             <button type="button" data-preset="collision" aria-pressed="false" data-ja="対向する流れ">Opposing jets</button>
             <button type="button" id="boil-toggle" aria-pressed="false">Boil</button>
           </div>
+          <div class="strong-flow">
+            <span data-ja="強い水流">High-energy flow</span>
+            <div class="tank-presets" role="group" aria-label="High-energy flow presets" data-ja-aria-label="強い水流のプリセット">
+              <button type="button" data-preset="surge" aria-pressed="false" data-ja="脈動する急流">Pulse surge</button>
+              <button type="button" data-preset="clash" aria-pressed="false" data-ja="衝突する噴流">Jet clash</button>
+            </div>
+          </div>
           <div class="range-row heater-row">
             <label for="heater" data-ja="加熱">Heater</label><output id="heater-value" for="heater">0%</output><output id="temperature" for="heater">20.0 °C</output>
             <input id="heater" type="range" min="0" max="100" value="0">
@@ -106,7 +113,7 @@
               <button type="button" data-preset="ccw" aria-pressed="false" data-ja="反時計回り">Counterclockwise</button>
               <button type="button" data-preset="off" aria-pressed="false" data-ja="すべて停止">All off</button>
             </div>
-            <p data-ja="負の値は反時計回り、正の値は時計回り。0で停止します。">Negative values drive the jet counterclockwise. Positive values drive it clockwise. At zero, the jet stops.</p>
+            <p data-ja="負の値は反時計回り、正の値は時計回り。0で停止します。スライダーを動かすと手動操作に切り替わります。">Negative values drive the jet counterclockwise. Positive values drive it clockwise. At zero, the jet stops. Moving a slider switches to manual control.</p>
             <div id="pump-bank"></div>
           </details>
           <p id="tank-output">Enable sound to hear the current, shear and bubbles.</p>
@@ -162,6 +169,7 @@
         <p data-ja="企画書 v4 の平面計画と、加熱・注湯・浸出・鎮静の進行をもとにした試作です。Box300は公開写真と約300㎡の面積を参考に、約12.25 × 24.5 m、天井高6 mとして再構成しました。12 m四方は企画書の設置範囲です。注湯の近接音は水槽の計測から独立しています。ブラウザはステレオで再生し、企画書では4方向のスピーカーとサブウーファーを想定しています。">The spatial layout and the Heat, Pour, Infuse and Settle cues follow proposal v4. The Box300 model draws on public photographs and the published floor area of about 300 m². It assumes a room of 12.25 × 24.5 m with a 6 m ceiling. The proposal places the installation in a 12 m square. The close-miked pour has its own audio path. This page plays in stereo, while the proposal specifies four perimeter speakers and a subwoofer.</p>
         <p data-ja="水槽実験では、企画書 v4 の循環系をもとに13基の接線方向ジェットと加熱・沸騰を試します。各ジェットは方向と出力を個別に調整できます。「対向する流れ」では噴流ごとの強さを時間差で変えます。循環とせん断は数値モデルの相対値です。常圧で約100℃に達すると沸騰し、加熱と冷却は短縮時間で進みます。蒸気の描画は近似です。実機の流速、熱伝達や沸騰の規模は現地での計測が必要です。">The tank study extends the v4 recirculation loop with 13 independently adjustable tangential jets and a heating and boiling control. The opposing-jet preset staggers the strength of each jet. The circulation and shear displays report relative model values. At atmospheric pressure the model boils near 100 °C. Heating and cooling run on a compressed clock, and the vapor is an illustrative rendering. Flow rates, heat transfer and the scale of boiling would require measurements on the physical installation.</p>
         <p data-ja="流れは深さ方向を平均化した格子ボルツマンモデルで計算し、水深20 mmの微小な水位変動も計算します。通路は水面の上を渡る想定です。仮想カメラは水面の運動を区画ごとに集計します。水面ビューは反射と屈折を描き、流線ビューは流速に沿って線を引きます。色は相対流速を示します。器と注湯の音は合成です。進行80秒、センサー12区画、流れと音の対応はこのページ用の設定です。">A depth-averaged lattice Boltzmann model computes the current, alongside a model of small surface-height changes in 20 mm of water. The crossing sits above the water. A virtual overhead camera groups motion by sector. The surface view renders reflection and refraction. The streamline view traces the computed velocity field, with color indicating relative speed. Vessel and pouring sounds are synthesized. The 80-second score, 12 sensing sectors and sound mappings are set for this page.</p>
+        <p data-ja="「脈動する急流」と「衝突する噴流」は、ポンプの出力を高め、強さや向きを時間的に変えます。白い泡は、水面の急な変化や流れがぶつかる箇所を描画したものです。波面の傾きも、強い水流の音色に反映します。">Pulse surge and Jet clash increase pump output and vary the jets over time. Whitewater is rendered where the surface steepens or opposing currents meet. Wave steepness also shapes the sound in these presets.</p>
         <ul class="refs">
           <li data-ja="te(a)chno — MUTEK Proposal v4、pp. 7, 11–15（提供資料）">te(a)chno — MUTEK Proposal v4, pp. 7, 11–15 (supplied)</li>
           <li><a href="https://montakanawa.jp/facilities/box300/" data-ja="MoN Takanawa、Box300 公式案内 ↗">MoN Takanawa, official Box300 venue guide ↗</a></li>

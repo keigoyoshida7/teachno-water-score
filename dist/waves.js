@@ -156,7 +156,9 @@
           weights.push(Math.exp(-0.5 * distance));
         }
       }
-      return { cells: Uint16Array.from(cells), weights: Float32Array.from(weights) };
+      const column = Math.floor((0.5 + cx * radius - cy * offset) * n);
+      const row = Math.floor((0.5 + cy * radius + cx * offset) * n);
+      return { center: row * n + column, cells: Uint16Array.from(cells), weights: Float32Array.from(weights) };
     }
 
     _force({ cells, weights }, amount) {
@@ -170,28 +172,39 @@
       this._time = 0;
     }
 
-    step(pump, outlets = null, heat = 0) {
+    step(pump, outlets = null, heat = 0, surge = 0) {
       this._time += STEP_SECONDS;
       const { ux, uy } = this.flow;
       const { height, _velocity: velocity, _head: head, _water: water } = this;
       const { _east: east, _west: west, _south: south, _north: north } = this;
       const clock = 2 * Math.PI * this._time;
       const master = unit(pump);
+      const surgePower = master * unit(surge);
+      const shearHead = 0.00065 + 0.0011 * surgePower;
 
       for (const i of water) {
         // The forcing strength is illustrative. Local shear comes from the flow solver.
         const curl = (uy[east[i]] - uy[west[i]] - ux[south[i]] + ux[north[i]]) * 0.5;
         const shear = curl / (0.005 + Math.abs(curl));
-        head[i] = height[i] - 0.00065 * shear;
+        head[i] = height[i] - shearHead * shear;
       }
 
       if (master > 0 && outlets && this._outlets.length) {
         for (let i = 0; i < this._outlets.length; i++) {
           const direction = outlets[i] || 0;
-          const pulse = 0.00043 + 0.00027 * Math.sin(clock * (0.79 + 0.031 * i) + i * 2.4);
           if (direction) {
             const kernel = direction < 0 ? this._outlets[i].reverse : this._outlets[i].forward;
-            this._force(kernel, master * unit(Math.abs(direction)) * pulse);
+            const pulse = 0.00043 + 0.00027 * Math.sin(clock * (0.79 + 0.031 * i) + i * 2.4);
+            const outletLevel = unit(Math.abs(direction));
+            const power = master * outletLevel;
+            this._force(kernel, power * pulse);
+            if (surgePower > 0) {
+              // The synchronized command launches waves at the actual signed wakes.
+              const speed = Math.hypot(ux[kernel.center], uy[kernel.center]);
+              const wake = 0.68 + 0.32 * unit(speed / 0.045);
+              const texture = 0.91 + 0.09 * Math.cos(clock * 0.71 - i * 1.13);
+              this._force(kernel, outletLevel * surgePower * 0.0045 * wake * texture);
+            }
           }
         }
       } else if (master > 0) {

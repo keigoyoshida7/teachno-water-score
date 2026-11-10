@@ -186,3 +186,8 @@ footer { padding: 14px 0 26px; border-top: 1px solid var(--line); }
   .view-name { font-size: 11px; letter-spacing: 0; }
   .camera-bar button { padding-inline: 4px; font-size: 10px; }
 }
+.strong-flow { margin-top: 7px; }
+.strong-flow > span { display: block; color: #dfc3a0; font-size: 10px; letter-spacing: .08em; }
+.strong-flow .tank-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 3px; }
+.strong-flow button { background: #1d1911; border-color: #60523b; }
+.strong-flow button[aria-pressed=true] { background: #302418; border-color: #d29d64; color: #ffe4c1; }

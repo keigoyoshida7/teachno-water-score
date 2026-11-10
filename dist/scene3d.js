@@ -234,11 +234,12 @@ export class TeaScene {
   }
 
   reset() {
+    this.basinEffects.wake.reset();
     this.lastLineTime = -1;
     this.dirty = true;
   }
 
-  render(dt, t, pump, outlets, running) {
+  render(dt, t, pump, outlets, running, surge) {
     const ease = 1 - Math.exp(-dt * 9);
     let moving = false;
     for (const key of ['azimuth', 'elevation', 'radius', 'targetY']) {
@@ -262,8 +263,9 @@ export class TeaScene {
     this.camera.lookAt(0, targetY, 0);
     this.room.overhead.visible = elevation < 1.12;
     this.camera.updateProjectionMatrix();
-    this.water.update(running ? dt : 0, pump * Math.max(...outlets.map(Math.abs)));
-    this.basinEffects.update(t, pump, outlets, this.mode === 'stream');
+    const elapsed = running ? dt : 0;
+    this.water.update(elapsed, pump * Math.max(...outlets.map(Math.abs)), surge * pump);
+    this.basinEffects.update(t, pump, outlets, this.mode === 'stream', elapsed, surge);
     if (this.mode === 'stream' && (this.lastLineTime < 0 || Math.abs(t - this.lastLineTime) > .22)) {
       this.streamlines.update();
       this.lastLineTime = t;

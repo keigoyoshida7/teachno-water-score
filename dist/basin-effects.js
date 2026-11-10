@@ -3,6 +3,109 @@ import * as THREE from './three.module.js';
 const WATERLINE = .22;
 const TAU = Math.PI * 2;
 
+class JetWake {
+  constructor(flow) {
+    this.flow = flow;
+    this.scale = 3 / flow.outer;
+    this.droplets = Array.from({length: 160}, () => ({ life: 0 }));
+    this.positions = new Float32Array(this.droplets.length * 3);
+    this.fade = new Float32Array(this.droplets.length);
+    this.geometry = new THREE.BufferGeometry();
+    this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geometry.setAttribute('fade', new THREE.BufferAttribute(this.fade, 1).setUsage(THREE.DynamicDrawUsage));
+    this.object = new THREE.Points(this.geometry, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: `
+        attribute float fade;
+        varying float strength;
+        void main() {
+          vec4 eye = modelViewMatrix * vec4(position, 1.);
+          gl_Position = projectionMatrix * eye;
+          gl_PointSize = clamp(19. / max(.5, -eye.z), 1.3, 5.);
+          strength = fade;
+        }`,
+      fragmentShader: `
+        varying float strength;
+        void main() {
+          float r = length(gl_PointCoord - .5);
+          float body = 1. - smoothstep(.13, .5, r);
+          gl_FragColor = vec4(.85, .91, .79, body * strength);
+        }`
+    }));
+    this.object.frustumCulled = false;
+    this.object.visible = false;
+    this.object.renderOrder = 6;
+    this.velocity = [0, 0];
+    this.carry = new Float32Array(flow.outlets.length);
+    this.next = 0;
+    this.seed = 5497;
+  }
+
+  reset() {
+    for (const point of this.droplets) point.life = 0;
+    this.carry.fill(0);
+    this.object.visible = false;
+  }
+
+  random() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+
+  update(dt, surge, master, levels, analysis) {
+    if (dt > 0 && surge > .15 && master > .15) {
+      for (const [i, {angle, radius}] of this.flow.outlets.entries()) {
+        const power = master * levels[i];
+        const direction = Math.sign(power);
+        const x = .5 + radius * Math.cos(angle + .096 * direction);
+        const z = .5 + radius * Math.sin(angle + .096 * direction);
+        this.flow.sample(x, z, this.velocity);
+        const speed = Math.hypot(...this.velocity);
+        const energy = Math.max(0, (speed - .011) / .030) * Math.abs(power);
+        this.carry[i] += dt * 14 * Math.min(1.3, energy) * surge ** 1.5;
+        while (this.carry[i] >= 1) {
+          this.carry[i]--;
+          const point = this.droplets[this.next++ % this.droplets.length];
+          point.x = x + (this.random() - .5) * .025;
+          point.z = z + (this.random() - .5) * .025;
+          point.age = 0;
+          point.life = .28 + .66 * this.random();
+          point.height = .006 + .030 * surge * this.random();
+        }
+      }
+    }
+    let count = 0;
+    for (const point of this.droplets) {
+      if (!point.life) continue;
+      point.age += dt;
+      const age = point.age / point.life;
+      if (age >= 1) {
+        point.life = 0;
+        continue;
+      }
+      this.flow.sample(point.x, point.z, this.velocity);
+      const move = dt * 90 / this.flow.n;
+      point.x += this.velocity[0] * move;
+      point.z += this.velocity[1] * move;
+      const r = Math.hypot(point.x - .5, point.z - .5);
+      if (r <= this.flow.inner || r >= this.flow.outer) {
+        point.life = 0;
+        continue;
+      }
+      this.positions[count * 3] = (point.x - .5) * this.scale;
+      this.positions[count * 3 + 1] = WATERLINE + .005 + 4 * age * (1 - age) * point.height;
+      this.positions[count * 3 + 2] = (point.z - .5) * this.scale;
+      this.fade[count++] = .79 * (1 - age) ** .75;
+    }
+    this.object.visible = count > 0 && !analysis;
+    this.geometry.setDrawRange(0, count);
+    if (this.object.visible) {
+      this.geometry.attributes.position.needsUpdate = true;
+      this.geometry.attributes.fade.needsUpdate = true;
+    }
+  }
+}
+
 export class BasinEffects {
   constructor(flow, thermal) {
     this.flow = flow;
@@ -57,7 +160,8 @@ export class BasinEffects {
     this.rings.frustumCulled = false;
     this.rings.count = 0;
     this.rings.renderOrder = 6;
-    this.group.add(this.caps, this.rings);
+    this.wake = new JetWake(flow);
+    this.group.add(this.caps, this.rings, this.wake.object);
 
     const steamTexture = this.makeSteamTexture();
     this.steamPositions = new Float32Array(thermal.sites.length * 18 * 3);
@@ -86,7 +190,8 @@ export class BasinEffects {
     return new THREE.CanvasTexture(canvas);
   }
 
-  update(time, master, levels, analysis) {
+  update(time, master, levels, analysis, dt, surge) {
+    this.wake.update(dt, surge, master, levels, analysis);
     for (let i = 0; i < this.pumpMarks.length; i++) {
       const { angle, light, pointer } = this.pumpMarks[i];
       const power = master * levels[i];

@@ -42,6 +42,7 @@
   const bubbleSectors = new Float32Array(sectorCount);
   const accum = new Float32Array(sectorCount);
   const strain = new Float32Array(sectorCount);
+  const waveEnergy = new Float32Array(sectorCount);
   const tangential = new Float32Array(sectorCount);
   const counts = new Uint16Array(sectorCount);
   const pumpLevels = new Float32Array(flow.outlets.length);
@@ -62,6 +63,9 @@
   let simClock = 0;
   let scoreMode = 'tea';
   let preset = 'off';
+  let presetStarted = 0;
+  let surge = 0;
+  let savedFlowControls = null;
   const pumpSliders = [];
   const pumpLabels = [];
   const presetButtons = [...document.querySelectorAll('[data-preset]')];
@@ -111,13 +115,41 @@
   const fader = () => Number($('fader').value) / 100;
   const heater = () => Number($('heater').value) / 100;
   const tankMode = () => inputMode() === 'tank';
-  const levels = () => tankMode() ? preset === 'collision' ? pulsedPumps : pumpLevels : scorePumps;
+  const highEnergy = () => preset === 'surge' || preset === 'clash';
+  const levels = () => tankMode()
+    ? (preset === 'collision' || highEnergy() ? pulsedPumps : pumpLevels)
+    : scorePumps;
+
+  function surgePulse(time, period) {
+    const phase = (time % period) / period;
+    return smooth(.0, .14, phase) * (1 - smooth(.23, .66, phase));
+  }
 
   function updateJets() {
-    if (!tankMode() || preset !== 'collision') return;
+    surge = 0;
+    if (!tankMode()) return;
+    if (preset === 'collision') {
+      for (let i = 0; i < pumpLevels.length; i++) {
+        const phase = simClock * (2.15 + (i % 5) * 0.52) + i * 2.39996;
+        pulsedPumps[i] = pumpLevels[i] * (0.86 + 0.14 * Math.sin(phase));
+      }
+      return;
+    }
+    if (!highEnergy()) return;
+    const at = Math.max(0, simClock - presetStarted) + .48;
+    const pulse = surgePulse(at, preset === 'surge' ? 3.7 : 2.75);
+    surge = .26 + .74 * pulse;
     for (let i = 0; i < pumpLevels.length; i++) {
-      const phase = simClock * (2.15 + (i % 5) * 0.52) + i * 2.39996;
-      pulsedPumps[i] = pumpLevels[i] * (0.86 + 0.14 * Math.sin(phase));
+      const around = twoPi * i / pumpLevels.length;
+      if (preset === 'surge') {
+        const sweep = .5 + .5 * Math.cos(around - at * 2.2);
+        pulsedPumps[i] = .46 + .36 * pulse + .18 * sweep;
+      } else {
+        // Move the converging boundaries by gradually reversing the nearest jets.
+        const direction = Math.tanh(3.6 * Math.sin(2 * around - at * .79 + .45));
+        const stagger = .5 + .5 * Math.cos(at * 3.8 + i * 2.39996);
+        pulsedPumps[i] = direction * (.56 + .34 * pulse + .10 * stagger);
+      }
     }
   }
 
@@ -135,7 +167,10 @@
   }
 
   function startTank() {
-    if (!tankMode()) scoreMode = inputMode();
+    if (!tankMode()) {
+      scoreMode = inputMode();
+      if (highEnergy() && !savedFlowControls) boostFlowControls();
+    }
     $('mode').value = 'tank';
     updateJets();
     setRunning(true);
@@ -148,11 +183,29 @@
     }
   }
 
+  function boostFlowControls() {
+    savedFlowControls ??= [$('fader').value, $('mix').value];
+    $('fader').value = '100';
+    $('mix').value = '94';
+  }
+
+  function restoreFlowControls() {
+    if (!savedFlowControls) return;
+    [$('fader').value, $('mix').value] = savedFlowControls;
+    savedFlowControls = null;
+  }
+
   function choosePreset(value) {
     preset = value;
+    presetStarted = simClock;
+    if (highEnergy()) boostFlowControls();
+    else restoreFlowControls();
     for (let i = 0; i < pumpLevels.length; i++) {
       // Thirteen outlets leave one same-direction pair in the alternating pattern.
-      pumpLevels[i] = value === 'cw' ? 1 : value === 'ccw' ? -1 : value === 'collision' ? (i % 2 ? -1 : 1) : 0;
+      pumpLevels[i] = value === 'cw' || value === 'surge' ? 1
+        : value === 'ccw' ? -1
+          : value === 'clash' ? Math.sign(Math.sin(4 * Math.PI * i / pumpLevels.length + .08))
+            : value === 'collision' ? (i % 2 ? -1 : 1) : 0;
       pumpSliders[i].value = String(Math.round(pumpLevels[i] * 100));
       showPumpSetting(i);
     }
@@ -186,6 +239,17 @@
     pumpLabels.push(output);
     showPumpSetting(i);
     slider.addEventListener('input', () => {
+      if (highEnergy()) {
+        savedFlowControls = null;
+        // Freeze the other twelve outlets at their present values when taking manual control.
+        pumpLevels.set(pulsedPumps);
+        for (let j = 0; j < pumpLevels.length; j++) {
+          if (j === i) continue;
+          pumpSliders[j].value = String(Math.round(pumpLevels[j] * 20) * 5);
+          pumpLevels[j] = Number(pumpSliders[j].value) / 100;
+          showPumpSetting(j);
+        }
+      }
       pumpLevels[i] = Number(slider.value) / 100;
       preset = 'custom';
       startTank();
@@ -227,7 +291,11 @@
     $('pump-count').value = (pump > .012 ? levels().filter((value) => Math.abs(value) >= .05).length : 0) + ' / 13';
     $('circulation-value').value = Math.abs(spin) < .005 ? '0%' : (spin > 0 ? '↻ ' : '↺ ') + percent(Math.abs(spin));
     $('shear-value').value = percent(sensedShear);
-    const tankHint = tankMode() && preset === 'collision'
+    const tankHint = tankMode() && highEnergy()
+      ? preset === 'surge'
+        ? tr('All jets reinforce the current in pulses.', '13基が同じ向きの流れを脈動させます。')
+        : tr('Reversing jets shift the collision zones around the basin.', '噴流の向きが切り替わり、衝突する場所が水槽を移動します。')
+      : tankMode() && preset === 'collision'
       ? tr('The opposing jets pulse at staggered rates.', '向かい合う噴流の強さをずらしながら変えています。')
       : audio.enabled
         ? tr('Current, shear and bubbles shape the sound.', '循環・せん断・泡が音を変えます。')
@@ -289,6 +357,7 @@
     bubbleSectors.fill(0);
     if (!keepHeat) thermal.reset();
     simClock = 0;
+    presetStarted = 0;
     updateJets();
     experimentTime = 0;
     flow.reset();
@@ -314,6 +383,7 @@
   function sense(dt) {
     accum.fill(0);
     strain.fill(0);
+    waveEnergy.fill(0);
     tangential.fill(0);
     bubbleTally.fill(0);
     let sum = 0;
@@ -321,6 +391,8 @@
     let rawShear = 0;
     let visibleSectors = 0;
     const { ux, uy } = flow;
+    const surface = waves.height;
+    const strongWaves = tankMode() && highEnergy();
     const tracking = $('ceiling-ok').checked;
     const excluded = $('occlude').checked;
     for (const [i, sector, tx, ty, x0, x1, y0, y1] of pixels) {
@@ -334,6 +406,7 @@
       const normalY = (uy[y1] - uy[y0]) * 0.5;
       const cross = (uy[x1] - uy[x0] + ux[y1] - ux[y0]) * 0.5;
       strain[sector] += Math.hypot(Math.SQRT2 * normalX, Math.SQRT2 * normalY, cross);
+      if (strongWaves) waveEnergy[sector] += (surface[x1] - surface[x0]) ** 2 + (surface[y1] - surface[y0]) ** 2;
     }
     for (const bubble of thermal.bubbles) {
       if (!bubble.active || bubble.phase < 0.86) continue;
@@ -354,8 +427,9 @@
       const speed = accum[i] / counts[i];
       const angularOrder = Math.abs(tangential[i]) / Math.max(accum[i], 0.000001);
       const deformation = strain[i] / counts[i];
+      const waveActivity = Math.sqrt(waveEnergy[i] / counts[i]) / .0025;
       const mix = clamp((deformation / 0.008) * (1 - 0.62 * angularOrder)
-        + (1 - angularOrder) * clamp(speed / 0.014) * 0.71);
+        + (1 - angularOrder) * clamp(speed / 0.014) * 0.71 + .5 * waveActivity);
       sectors[i] += (clamp(speed / 0.038) - sectors[i]) * alpha;
       shear[i] += (mix - shear[i]) * alpha;
       bubbleSectors[i] += (clamp(bubbleTally[i] / 12) - bubbleSectors[i]) * alpha;
@@ -383,13 +457,14 @@
     const mode = activeMode();
     const outlets = levels();
     const drive = mode === 'tea' ? tea : mode === 'fader' || experiment ? fader() : program(t);
-    pump = stopped ? 0 : pump + (drive - pump) * (1 - Math.exp(-dt * (drive > pump ? 0.66 : 0.55)));
+    const ramp = drive > pump ? (experiment && highEnergy() ? 1.75 : .66) : .55;
+    pump = stopped ? 0 : pump + (drive - pump) * (1 - Math.exp(-dt * ramp));
     thermal.step(dt, heater());
     carry += dt * 90;
     const mix = Number($('mix').value) / 100;
     while (carry >= 1) {
       flow.step(pump, mix, outlets);
-      waves.step(pump, outlets, thermal.boil);
+      waves.step(pump, outlets, thermal.boil, surge);
       carry -= 1;
     }
     sense(dt);
@@ -581,7 +656,10 @@
     refreshUI();
   });
   $('stir').addEventListener('click', () => {
-    if (tankMode()) $('mode').value = 'tea';
+    if (tankMode()) {
+      restoreFlowControls();
+      $('mode').value = 'tea';
+    }
     if (t >= duration) reset();
     stir = Math.min(1, stir + 0.85);
     setRunning(true);
@@ -597,7 +675,11 @@
   for (const name of ['fader', 'mix', 'mode', 'tea-ok', 'ceiling-ok', 'occlude']) {
     $(name).addEventListener('input', () => {
       if (name === 'mode') {
-        if (!tankMode()) scoreMode = inputMode();
+        if (!tankMode()) {
+          restoreFlowControls();
+          scoreMode = inputMode();
+        } else if (highEnergy() && !savedFlowControls) boostFlowControls();
+        updateJets();
         setRunning(running);
       }
       sense(0.08);
@@ -607,7 +689,10 @@
   }
   for (const button of cueButtons) {
     button.addEventListener('click', () => {
-      if (tankMode()) $('mode').value = scoreMode;
+      if (tankMode()) {
+        restoreFlowControls();
+        $('mode').value = scoreMode;
+      }
       reset(cues[Number(button.dataset.cue)], true);
       setRunning(true);
     });
@@ -715,7 +800,7 @@
         nextUI = now + 125;
       }
     }
-    if (current3D()) scene.render(dt, simClock, pump, levels(), wasRunning);
+    if (current3D()) scene.render(dt, simClock, pump, levels(), wasRunning, stopped ? 0 : surge);
     else if (wasRunning || dirty) draw();
     dirty = false;
     requestAnimationFrame(frame);
