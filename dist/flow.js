@@ -6,6 +6,7 @@
   const DY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
   const OPPOSITE = [0, 3, 4, 1, 2, 7, 8, 5, 6];
   const WEIGHT = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
+  const OUTLET_COUNT = 13;
 
   class TeaFlow {
     constructor() {
@@ -14,6 +15,10 @@
       this.inner = this.outer / 2;
       this.inletAngle = -Math.PI / 4;
       this.inletRadius = 0.397;
+      this.outlets = Array.from({length: OUTLET_COUNT}, (_, i) => ({
+        angle: -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / OUTLET_COUNT,
+        radius: this.inletRadius,
+      }));
       const n = this.n;
       const size = n * n;
       this.mask = new Uint8Array(size);
@@ -28,8 +33,15 @@
       const inletY = Math.sin(this.inletAngle);
       this._jetX = -inletY;
       this._jetY = inletX;
+      this._outletDrive = new Float32Array(OUTLET_COUNT);
+      const outletNormals = this.outlets.map(({angle}) => [Math.cos(angle), Math.sin(angle)]);
+      const outletStart = new Uint32Array(size + 1);
+      const outletIndex = [];
+      const outletX = [];
+      const outletY = [];
 
       for (let cell = 0; cell < size; cell++) {
+        outletStart[cell] = outletIndex.length;
         const x = (cell % n + 0.5) / n - 0.5;
         const y = (Math.floor(cell / n) + 0.5) / n - 0.5;
         const radius = Math.hypot(x, y);
@@ -41,8 +53,27 @@
           const along = (x * this._jetX + y * this._jetY) / 0.057;
           const across = (x * inletX + y * inletY - this.inletRadius) / 0.020;
           this._jet[cell] = 0.00175 * Math.exp(-0.5 * (along * along + across * across));
+
+          // Precompute the sparse set of jets that can affect this cell.
+          for (let outlet = 0; outlet < OUTLET_COUNT; outlet++) {
+            const [nx, ny] = outletNormals[outlet];
+            const axial = (-x * ny + y * nx) / 0.049;
+            const lateral = (x * nx + y * ny - this.outlets[outlet].radius) / 0.020;
+            const distance = axial * axial + lateral * lateral;
+            if (distance < 12.25) {
+              const force = 0.00080 * Math.exp(-0.5 * distance);
+              outletIndex.push(outlet);
+              outletX.push(-ny * force);
+              outletY.push(nx * force);
+            }
+          }
         }
       }
+      outletStart[size] = outletIndex.length;
+      this._outletStart = outletStart;
+      this._outletIndex = Uint8Array.from(outletIndex);
+      this._outletX = Float32Array.from(outletX);
+      this._outletY = Float32Array.from(outletY);
 
       for (const cell of water) {
         for (let direction = 0; direction < 9; direction++) {
@@ -64,7 +95,9 @@
       for (const cell of this._water) this._current.set(WEIGHT, cell * 9);
     }
 
-    step(pump, mixing) {
+    // Outlet levels are signed: +1 clockwise, -1 counterclockwise, 0 stopped.
+    // With no array, preserve the original single-inlet circuit.
+    step(pump, mixing, outlets = null) {
       pump = Math.max(0, Math.min(1, pump));
       mixing = Math.max(0, Math.min(1, mixing));
       const current = this._current;
@@ -75,6 +108,17 @@
       const jetY = this._jetY;
       const ux = this.ux;
       const uy = this.uy;
+      const outletStart = this._outletStart;
+      const outletIndex = this._outletIndex;
+      const outletX = this._outletX;
+      const outletY = this._outletY;
+      const outletDrive = this._outletDrive;
+      if (outlets) {
+        for (let i = 0; i < OUTLET_COUNT; i++) {
+          const level = outlets[i] || 0;
+          outletDrive[i] = pump * Math.max(-1, Math.min(1, level));
+        }
+      }
 
       // Effective horizontal viscosity in lattice units, nu = (tau - 0.5) / 3.
       // The adjustable parameter changes shear diffusion, not the physical water temperature.
@@ -99,9 +143,20 @@
         const my = south - north + se + sw - nw - ne;
 
         // Momentum forcing with half-step velocity correction and depth-averaged drag.
-        const drive = jet[cell] * pump;
-        const fx = drive * jetX - drag * mx;
-        const fy = drive * jetY - drag * my;
+        let fx = -drag * mx;
+        let fy = -drag * my;
+        if (outlets) {
+          const limit = outletStart[cell + 1];
+          for (let source = outletStart[cell]; source < limit; source++) {
+            const drive = outletDrive[outletIndex[source]];
+            fx += drive * outletX[source];
+            fy += drive * outletY[source];
+          }
+        } else {
+          const drive = jet[cell] * pump;
+          fx += drive * jetX;
+          fy += drive * jetY;
+        }
         const u = (mx + 0.5 * fx) / rho;
         const v = (my + 0.5 * fy) / rho;
         ux[cell] = u;

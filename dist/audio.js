@@ -57,6 +57,30 @@
     return buffer;
   }
 
+  function makeBubbleBuffer(context, variant) {
+    const rate = context.sampleRate;
+    const buffer = context.createBuffer(1, Math.floor(rate * 0.17), rate);
+    const data = buffer.getChannelData(0);
+    const frequency = [340, 460, 590, 780, 1070][variant];
+    const second = [0.026, 0.039, 0.014, 0.047, 0.019][variant];
+    let phase = 0;
+    let nextPhase = 0;
+    let softNoise = 0;
+
+    for (let i = 0; i < data.length; i++) {
+      const time = i / rate;
+      const tail = Math.max(0, time - second);
+      softNoise += 0.26 * (Math.random() * 2 - 1 - softNoise);
+      phase += 2 * Math.PI * frequency * (0.64 + 0.53 * Math.exp(-time * 59)) / rate;
+      nextPhase += 2 * Math.PI * frequency * (0.86 + 0.28 * Math.exp(-tail * 83)) / rate;
+      const body = Math.sin(phase) * (1 - Math.exp(-time * 370)) * Math.exp(-time * 47);
+      const echo = Math.sin(nextPhase) * (1 - Math.exp(-tail * 520)) * Math.exp(-tail * 71);
+      const spray = softNoise * Math.exp(-time * 91) * Math.min(1, time * 1600);
+      data[i] = 0.43 * body + 0.20 * echo + 0.22 * spray;
+    }
+    return buffer;
+  }
+
   class TeaAudio {
     constructor() {
       this.enabled = false;
@@ -65,6 +89,8 @@
       this.activation = 0;
       this.eventBudget = 0;
       this.eventThreshold = this.nextThreshold();
+      this.bubbleBudget = 0;
+      this.bubbleThreshold = this.nextThreshold();
       this.parameterTime = 0;
     }
 
@@ -117,7 +143,8 @@
 
       // Independent paths keep the direct tea microphone audible during sensor standby.
       const noise = context.createBufferSource();
-      noise.buffer = makeNoiseBuffer(context);
+      const noiseBuffer = makeNoiseBuffer(context);
+      noise.buffer = noiseBuffer;
       noise.loop = true;
       this.kettle = this.makeTexture(noise, 'bandpass', 2240, 2.2);
       this.pourHigh = this.makeTexture(noise, 'bandpass', 1780, 0.58);
@@ -126,13 +153,28 @@
       this.standby = this.makeTexture(noise, 'bandpass', 580, 0.73);
       noise.start();
 
+      // Four independent signals fold the twelve measured camera sectors into stereo.
+      this.shearTextures = Array.from({ length: 4 }, (_, quadrant) => {
+        const source = context.createBufferSource();
+        source.buffer = noiseBuffer;
+        source.loop = true;
+        source.playbackRate.value = 0.96 + 0.026 * quadrant;
+        const pan = 0.76 * Math.sin((quadrant + 0.5) * Math.PI / 2);
+        const texture = this.makeTexture(source, 'bandpass', 850, 0.72, this.rim, pan);
+        source.start(0, 0.62 + quadrant * 0.67);
+        return texture;
+      });
+      this.boilLow = this.makeTexture(noise, 'bandpass', 355, 1.05, this.rim);
+      this.boilHigh = this.makeTexture(noise, 'bandpass', 2380, 0.81, this.rim);
+
       this.samples = {};
       for (const kind of ['tap', 'drop', 'pour']) {
         this.samples[kind] = [0, 1, 2].map((variant) => makeVesselBuffer(context, kind, variant));
       }
+      this.bubbles = [0, 1, 2, 3, 4].map((variant) => makeBubbleBuffer(context, variant));
     }
 
-    makeTexture(source, type, frequency, q) {
+    makeTexture(source, type, frequency, q, output = this.master, pan = 0) {
       const filter = this.context.createBiquadFilter();
       filter.type = type;
       filter.frequency.value = frequency;
@@ -141,19 +183,32 @@
       gain.gain.value = 0;
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(this.master);
+      this.connectPan(gain, output, pan);
       return { filter, gain };
+    }
+
+    connectPan(source, output, pan) {
+      if (pan && this.context.createStereoPanner) {
+        const panner = this.context.createStereoPanner();
+        panner.pan.value = pan;
+        source.connect(panner);
+        panner.connect(output);
+      } else {
+        source.connect(output);
+      }
     }
 
     nextThreshold() {
       return -Math.log(Math.max(1e-8, 1 - Math.random()));
     }
 
-    update({ t, dt, stage, pour, heat, sectors, standby }) {
+    update({ t, dt, stage, pour, heat, sectors, standby, boil, shear, bubbleSectors }) {
       if (!this.enabled || !this.running) return;
       const now = this.context.currentTime;
       const kettleLevel = clamp(heat);
       const pourLevel = clamp(pour);
+      const boilLevel = clamp(boil);
+      const step = Math.min(0.10, Math.max(0, Number(dt) || 0));
 
       if (now >= this.parameterTime) {
         this.parameterTime = now + 1 / 30;
@@ -167,9 +222,17 @@
         this.room.gain.gain.setTargetAtTime(0.041, now, 0.26);
         this.standby.gain.gain.setTargetAtTime(standby ? 0.056 : 0, now, 0.35);
         this.rim.gain.setTargetAtTime(standby ? 0 : 1, now, 0.27);
+        this.updateTankTextures(now, boilLevel, shear);
       }
 
-      if (standby || !sectors || !sectors.length) {
+      if (standby) {
+        this.bubbleBudget = 0;
+        this.eventBudget = 0;
+        return;
+      }
+
+      this.updateBubbleEvents(boilLevel, bubbleSectors, step, now);
+      if (!sectors || !sectors.length) {
         this.eventBudget = 0;
         return;
       }
@@ -185,7 +248,7 @@
       }
       const activity = 0.7 * (sum / sectors.length) + 0.3 * peak;
       const stageWeight = [0.24, 0.67, 1, 0.66][stage] ?? 0.66;
-      this.eventBudget += Math.min(0.10, Math.max(0, Number(dt) || 0)) * 8.4 * activity * stageWeight;
+      this.eventBudget += step * 8.4 * activity * stageWeight;
       if (weight === 0 || this.eventBudget < this.eventThreshold) return;
 
       this.eventBudget -= this.eventThreshold;
@@ -200,6 +263,60 @@
           return;
         }
       }
+    }
+
+    updateTankTextures(now, boil, shear) {
+      const flutter = 0.78 + 0.22 * Math.random();
+      this.boilLow.gain.gain.setTargetAtTime(0.166 * boil * flutter, now, 0.13);
+      this.boilLow.filter.frequency.setTargetAtTime(330 + 195 * boil, now, 0.17);
+      this.boilHigh.gain.gain.setTargetAtTime(0.089 * boil * boil, now, 0.16);
+      this.boilHigh.filter.frequency.setTargetAtTime(1650 + 1370 * boil, now, 0.20);
+
+      for (let quadrant = 0; quadrant < this.shearTextures.length; quadrant++) {
+        const a = clamp(shear?.[3 * quadrant]);
+        const b = clamp(shear?.[3 * quadrant + 1]);
+        const c = clamp(shear?.[3 * quadrant + 2]);
+        const local = 0.66 * (a + b + c) / 3 + 0.34 * Math.max(a, b, c);
+        const { filter, gain } = this.shearTextures[quadrant];
+        filter.frequency.setTargetAtTime(570 + 2830 * local, now, 0.15);
+        filter.Q.setTargetAtTime(1.12 - 0.56 * local, now, 0.18);
+        gain.gain.setTargetAtTime(0.085 * local ** 1.38, now, 0.17);
+      }
+    }
+
+    updateBubbleEvents(boil, bubbleSectors, step, now) {
+      if (boil < 0.008) {
+        this.bubbleBudget = 0;
+        return;
+      }
+      this.bubbleBudget += step * boil * (7 + 18 * boil);
+      if (this.bubbleBudget < this.bubbleThreshold) return;
+
+      this.bubbleBudget -= this.bubbleThreshold;
+      this.bubbleThreshold = this.nextThreshold();
+      const source = this.context.createBufferSource();
+      source.buffer = this.bubbles[Math.floor(Math.random() * this.bubbles.length)];
+      source.playbackRate.value = 0.79 + 0.49 * Math.random();
+      const gain = this.context.createGain();
+      gain.gain.value = (0.105 + 0.105 * Math.random()) * Math.sqrt(boil);
+      source.connect(gain);
+      let pan = (Math.random() - 0.5) * 1.28;
+      if (bubbleSectors?.length) {
+        let total = 0;
+        for (const sector of bubbleSectors) total += clamp(sector);
+        if (total > 0) {
+          let choice = Math.random() * total;
+          for (let index = 0; index < bubbleSectors.length; index++) {
+            choice -= clamp(bubbleSectors[index]);
+            if (choice < 0) {
+              pan = 0.87 * Math.sin((index + 0.2 + Math.random() * 0.6) / bubbleSectors.length * 2 * Math.PI);
+              break;
+            }
+          }
+        }
+      }
+      this.connectPan(gain, this.rim, pan);
+      source.start(now);
     }
 
     playEvent(index, count, strength, stage, now) {
@@ -217,14 +334,8 @@
       source.connect(filter);
       filter.connect(gain);
 
-      if (this.context.createStereoPanner) {
-        const panner = this.context.createStereoPanner();
-        panner.pan.value = 0.89 * Math.sin((index + 0.5) / count * 2 * Math.PI);
-        gain.connect(panner);
-        panner.connect(this.rim);
-      } else {
-        gain.connect(this.rim);
-      }
+      const pan = 0.89 * Math.sin((index + 0.5) / count * 2 * Math.PI);
+      this.connectPan(gain, this.rim, pan);
       source.start(now);
     }
   }

@@ -5,6 +5,7 @@
   const flow = new TeaFlow();
   const water = new TeaWater(flow);
   const waves = new TeaWaves(flow);
+  const thermal = new TeaThermal(flow);
   const audio = new TeaAudio();
   const canvas = $('basin');
   const canvas3d = $('space3d');
@@ -17,40 +18,71 @@
   const sectorArc = twoPi / sectorCount;
   const duration = 80;
   const cues = [0, 12, 28, 57];
+  let language = 'en';
+  const tr = (english, japanese) => language === 'ja' ? japanese : english;
   const descriptions = [
-    '湯を沸かす音と、部屋の気配から始まる。',
-    '注ぐ音が近くに聞こえる。茶の揺れから水槽の流れが立ち上がる。',
-    '環状の流れが強まり、器の音が水槽の縁をめぐる。',
-    '水槽の流れがほどけ、器の音の間隔が開いていく。'
+    ['The kettle and the room come into focus.', '湯を沸かす音と、部屋の気配から始まる。'],
+    ['The pour comes closer. Movement in the tea sets the basin in motion.', '注ぐ音が近くに聞こえる。茶の揺れから水槽の流れが立ち上がる。'],
+    ['The current gathers and the sound of the vessels travels around the rim.', '環状の流れが強まり、器の音が水槽の縁をめぐる。'],
+    ['The current unwinds and the pulses spread out.', '水槽の流れがほどけ、器の音の間隔が開いていく。']
   ];
   const viewText = {
-    surface: ['Box300 · 水面シェーダー', 'Ø 6.0 m', 'ドラッグで回転 · ホイール / ピンチでズーム'],
-    stream: ['Box300 · 流速場の流線', 'Ø 6.0 m', '流れが立ち上がると線を表示 · 浸出から試せます'],
-    sensor: ['上面 · 天井カメラ', '12 区画', '明るさと外周の目盛は、区画で捉えた運動の強さ'],
-    plan: ['平面 · 企画書の設置範囲', '12 × 12 m', '破線は観覧境界 Ø 9 m。四隅の白い点はスピーカー']
+    surface: [['Box300 · Water shader', 'Ø 6.0 m', 'Drag to orbit · Scroll or pinch to zoom'],
+      ['Box300 · 水面シェーダー', 'Ø 6.0 m', 'ドラッグで回転 · ホイール / ピンチでズーム']],
+    stream: [['Box300 · Flow streamlines', 'Ø 6.0 m', 'Start Clockwise or Opposing jets to see the streamlines'],
+      ['Box300 · 流速場の流線', 'Ø 6.0 m', '「時計回り」か「対向する流れ」で流線を表示']],
+    sensor: [['Overhead · Virtual camera', '12 sectors', 'Outer marks show motion. Inner marks show shear and counterflow.'],
+      ['上面 · 仮想カメラ', '12 区画', '外側の目盛は動き、内側の目盛はせん断や逆流の強さ']],
+    plan: [['Plan · Proposal footprint', '12 × 12 m', 'Dashed line: Ø 9 m viewing edge. White squares: speakers.'],
+      ['平面 · 企画書の設置範囲', '12 × 12 m', '破線は観覧境界 Ø 9 m。四隅の白い点はスピーカー']]
   };
   const font = 'YuMincho, "Yu Mincho", "游明朝", serif';
   const sectors = new Float32Array(sectorCount);
+  const shear = new Float32Array(sectorCount);
+  const bubbleSectors = new Float32Array(sectorCount);
   const accum = new Float32Array(sectorCount);
+  const strain = new Float32Array(sectorCount);
+  const tangential = new Float32Array(sectorCount);
   const counts = new Uint16Array(sectorCount);
+  const pumpLevels = new Float32Array(flow.outlets.length);
+  const pulsedPumps = new Float32Array(flow.outlets.length);
+  const scorePumps = new Float32Array(flow.outlets.length).fill(1);
   const pixels = [];
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const smooth = (from, to, value) => {
     const x = clamp((value - from) / (to - from));
     return x * x * (3 - 2 * x);
   };
+  const sectorAt = (x, y) =>
+    Math.floor((Math.atan2(y, x) + Math.PI / 2 + sectorArc / 2 + twoPi) / sectorArc) % sectorCount;
+  const bubbleTally = new Uint16Array(sectorCount);
+  let spin = 0;
+  let sensedShear = 0;
+  let experimentTime = 0;
+  let simClock = 0;
+  let scoreMode = 'tea';
+  let preset = 'off';
+  const pumpSliders = [];
+  const pumpLabels = [];
+  const presetButtons = [...document.querySelectorAll('[data-preset]')];
 
   for (let i = 0; i < flow.mask.length; i++) {
     if (!flow.mask[i]) continue;
     const x = (i % flow.n + 0.5) / flow.n - 0.5;
     const y = (Math.floor(i / flow.n) + 0.5) / flow.n - 0.5;
     if (y < 0 && Math.abs(x) < 0.045) continue; // Dry deck blocks the ceiling view.
-    const sector = Math.floor((Math.atan2(y, x) + Math.PI / 2 + sectorArc / 2 + twoPi) / sectorArc) % sectorCount;
-    pixels.push([i, sector]);
+    const r = Math.hypot(x, y);
+    const sector = sectorAt(x, y);
+    const dx0 = flow.mask[i - 1] ? i - 1 : i;
+    const dx1 = flow.mask[i + 1] ? i + 1 : i;
+    const dy0 = flow.mask[i - flow.n] ? i - flow.n : i;
+    const dy1 = flow.mask[i + flow.n] ? i + flow.n : i;
+    pixels.push([i, sector, -y / r, x / r, dx0, dx1, dy0, dy1]);
     counts[sector]++;
   }
 
   let t = 0;
+
   let phase = 0;
   let running = false;
   let selectedView = 'surface';
@@ -77,6 +109,97 @@
   const inputMode = () => $('mode').value;
   const activeMode = () => inputMode() === 'tea' && !$('tea-ok').checked ? 'fader' : inputMode();
   const fader = () => Number($('fader').value) / 100;
+  const heater = () => Number($('heater').value) / 100;
+  const tankMode = () => inputMode() === 'tank';
+  const levels = () => tankMode() ? preset === 'collision' ? pulsedPumps : pumpLevels : scorePumps;
+
+  function updateJets() {
+    if (!tankMode() || preset !== 'collision') return;
+    for (let i = 0; i < pumpLevels.length; i++) {
+      const phase = simClock * (2.15 + (i % 5) * 0.52) + i * 2.39996;
+      pulsedPumps[i] = pumpLevels[i] * (0.86 + 0.14 * Math.sin(phase));
+    }
+  }
+
+  function activity() {
+    let peak = 0;
+    for (const level of levels()) peak = Math.max(peak, Math.abs(level));
+    return pump * peak;
+  }
+
+  function showPumpSetting(index) {
+    const value = Math.round(pumpLevels[index] * 100);
+    const text = value ? (value > 0 ? '↻ ' : '↺ ') + Math.abs(value) + '%' : tr('Off', '停止');
+    pumpLabels[index].value = text;
+    pumpSliders[index].setAttribute('aria-valuetext', text);
+  }
+
+  function startTank() {
+    if (!tankMode()) scoreMode = inputMode();
+    $('mode').value = 'tank';
+    updateJets();
+    setRunning(true);
+    refreshUI();
+  }
+
+  function markPreset() {
+    for (const button of presetButtons) {
+      button.setAttribute('aria-pressed', tankMode() && button.dataset.preset === preset);
+    }
+  }
+
+  function choosePreset(value) {
+    preset = value;
+    for (let i = 0; i < pumpLevels.length; i++) {
+      // Thirteen outlets leave one same-direction pair in the alternating pattern.
+      pumpLevels[i] = value === 'cw' ? 1 : value === 'ccw' ? -1 : value === 'collision' ? (i % 2 ? -1 : 1) : 0;
+      pumpSliders[i].value = String(Math.round(pumpLevels[i] * 100));
+      showPumpSetting(i);
+    }
+    startTank();
+    markPreset();
+  }
+
+  for (const button of presetButtons) button.addEventListener('click', () => choosePreset(button.dataset.preset));
+  for (let i = 0; i < pumpLevels.length; i++) {
+    const id = 'outlet-' + String(i + 1).padStart(2, '0');
+    const number = String(i + 1).padStart(2, '0');
+    const row = document.createElement('div');
+    row.className = 'pump-row';
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = number;
+    const output = document.createElement('output');
+    output.htmlFor = id;
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.id = id;
+    slider.min = '-100';
+    slider.max = '100';
+    slider.step = '5';
+    slider.value = '0';
+    slider.dataset.jaAriaLabel = 'ポンプ ' + number;
+    slider.setAttribute('aria-label', 'Pump ' + number);
+    row.append(label, slider, output);
+    $('pump-bank').append(row);
+    pumpSliders.push(slider);
+    pumpLabels.push(output);
+    showPumpSetting(i);
+    slider.addEventListener('input', () => {
+      pumpLevels[i] = Number(slider.value) / 100;
+      preset = 'custom';
+      startTank();
+      showPumpSetting(i);
+      markPreset();
+    });
+  }
+
+  $('boil-toggle').addEventListener('click', () => {
+    $('heater').value = heater() > 0 ? '0' : '100';
+    startTank();
+  });
+  $('heater').addEventListener('input', startTank);
+
 
   function resize() {
     const { width, height } = $('stage').getBoundingClientRect();
@@ -90,50 +213,71 @@
   }
 
   function refreshUI() {
-    $('time').value = elapsed(t) + ' / ' + elapsed(duration);
+    $('time').value = tankMode() ? tr('Lab ', '実験 ') + elapsed(experimentTime) : elapsed(t) + ' / ' + elapsed(duration);
     $('progress').style.width = percent(t / duration);
     $('tea-level').style.width = percent(tea);
-    $('pump-level').style.width = percent(pump);
-    $('pump-value').value = percent(pump);
+    $('pump-level').style.width = percent(activity());
+    $('pump-value').value = percent(activity());
+    $('temperature').value = thermal.temperature.toFixed(1) + ' °C';
+    $('boil-value').value = percent(thermal.boil);
+    const heating = heater() > 0;
+    $('boil-toggle').textContent = heating ? tr('Heat off', '加熱を止める') : tr('Boil', '沸騰させる');
+    $('boil-toggle').setAttribute('aria-pressed', heating);
+    $('heater-value').value = percent(heater());
+    $('pump-count').value = (pump > .012 ? levels().filter((value) => Math.abs(value) >= .05).length : 0) + ' / 13';
+    $('circulation-value').value = Math.abs(spin) < .005 ? '0%' : (spin > 0 ? '↻ ' : '↺ ') + percent(Math.abs(spin));
+    $('shear-value').value = percent(sensedShear);
+    const tankHint = tankMode() && preset === 'collision'
+      ? tr('The opposing jets pulse at staggered rates.', '向かい合う噴流の強さをずらしながら変えています。')
+      : audio.enabled
+        ? tr('Current, shear and bubbles shape the sound.', '循環・せん断・泡が音を変えます。')
+        : tr('Enable sound to hear the current, shear and bubbles.', '音をオンにすると、循環・せん断・泡の音を聴けます。');
+    if ($('tank-output').textContent !== tankHint) $('tank-output').textContent = tankHint;
     $('fader-value').value = $('fader').value + '%';
     const mix = Number($('mix').value);
-    $('mix-value').value = mix < 33 ? '拡散が強い' : mix > 66 ? '拡散が弱い' : '中';
-    $('fader-row').hidden = activeMode() !== 'fader';
+    $('mix-value').value = mix < 33 ? tr('High', '拡散が強い') : mix > 66 ? tr('Low', '拡散が弱い') : tr('Medium', '中');
+    $('fader-row').hidden = activeMode() !== 'fader' && !tankMode();
     if (selectedView === 'stream' && scene) {
-      const caption = pump > .05 || sectors.some((level) => level > .02)
-        ? '計算した速度場を線で表示 · ドラッグで回転' : viewText.stream[2];
+      const caption = activity() > .05 || sectors.some((level) => level > .02)
+        ? tr('Lines follow the computed velocity field · Drag to orbit', '計算した速度場を線で表示 · ドラッグで回転')
+        : viewText.stream[language === 'ja' ? 1 : 0][2];
       if ($('view-caption').textContent !== caption) $('view-caption').textContent = caption;
     }
     const messages = [];
-    if (!$('tea-ok').checked && inputMode() === 'tea') messages.push('茶の追跡を失い、手動に切り替わりました。');
-    if (!$('ceiling-ok').checked) messages.push('天井カメラを失い、待機ミックスに移行。');
-    else if ($('occlude').checked) messages.push('人に隠れた2区画を計測から除外。');
-    if (stopped) messages.push('ポンプ停止中。残った流れは減衰します。');
-    if (!$('tea-ok').checked && inputMode() !== 'tea') messages.push('茶の追跡を停止中。');
-    const status = messages.join(' ') || '茶と水槽を追跡中。';
+    if (!$('tea-ok').checked && inputMode() === 'tea') messages.push(tr('Tea tracking lost. Using the manual fader.', '茶の追跡を失い、手動に切り替わりました。'));
+    if (!$('ceiling-ok').checked) messages.push(tr('Overhead tracking lost. Standby audio is active.', '天井カメラを失い、待機ミックスに移行。'));
+    else if ($('occlude').checked) messages.push(tr('Two occluded sectors are excluded.', '人に隠れた2区画を計測から除外。'));
+    if (stopped) messages.push(tr('Pump stop is active. The remaining current decays.', 'ポンプ停止中。残った流れは減衰します。'));
+    if (!$('tea-ok').checked && inputMode() !== 'tea') messages.push(tr('Tea tracking is off.', '茶の追跡を停止中。'));
+    const status = messages.join(' ') || tr('Tea and basin tracking are active.', '茶と水槽を追跡中。');
     if ($('sensor-status').textContent !== status) $('sensor-status').textContent = status;
+    markPreset();
   }
 
   function setPhase(index) {
     phase = index;
-    for (const button of cueButtons) button.setAttribute('aria-pressed', Number(button.dataset.cue) === index);
-    $('cue-description').textContent = descriptions[index];
+    for (const button of cueButtons) button.setAttribute('aria-pressed', !tankMode() && Number(button.dataset.cue) === index);
+    $('cue-description').textContent = tankMode()
+      ? tr('The tank runs independently of the performance score.', '水槽を上演の進行と独立して操作します。')
+      : tr(...descriptions[index]);
   }
 
   function setRunning(value) {
     running = value;
     audio.setRunning(value);
     $('play-icon').textContent = running ? 'Ⅱ' : '▶';
-    $('play-text').textContent = running ? '一時停止' : '再生';
-    $('transport-status').textContent = running ? '進行中' : t >= duration ? '一巡終了' : '一時停止';
+    $('play-text').textContent = running ? tr('Pause', '一時停止') : tr('Play', '再生');
+    $('transport-status').textContent = running ? (tankMode() ? tr('Tank study', '水槽実験中') : tr('Playing', '進行中'))
+      : !tankMode() && t >= duration ? tr('Score complete', '一巡終了') : tr('Paused', '一時停止');
     $('transport-status').classList.toggle('running', running);
+    setPhase(phase);
   }
 
   function program(at) {
     return (0.34 * smooth(13, 27, at) + 0.60 * smooth(27, 46, at)) * (1 - smooth(57, 79, at));
   }
 
-  function reset(startAt = 0) {
+  function reset(startAt = 0, keepHeat = false) {
     t = startAt;
     setPhase(cues.findLastIndex((start) => start <= t));
     tea = 0;
@@ -141,6 +285,12 @@
     pump = 0;
     carry = 0;
     sectors.fill(0);
+    shear.fill(0);
+    bubbleSectors.fill(0);
+    if (!keepHeat) thermal.reset();
+    simClock = 0;
+    updateJets();
+    experimentTime = 0;
     flow.reset();
     waves.reset();
     water.reset();
@@ -151,8 +301,8 @@
       for (let tick = 0; tick < t * 90; tick++) {
         const drive = activeMode() === 'fader' ? fader() : program(tick / 90);
         pump += (drive - pump) * 0.007;
-        flow.step(pump, mix);
-        waves.step(pump);
+        flow.step(pump, mix, scorePumps);
+        waves.step(pump, scorePumps, 0);
       }
       sense(0.5);
       water.update(0.04, pump);
@@ -163,40 +313,90 @@
 
   function sense(dt) {
     accum.fill(0);
-    for (const [i, sector] of pixels) accum[sector] += Math.hypot(flow.ux[i], flow.uy[i]);
-    for (let i = 0; i < sectorCount; i++) {
-      if (masked(i) || !$('ceiling-ok').checked) {
-        sectors[i] = 0;
-      } else {
-        const activity = clamp(accum[i] / (counts[i] * 0.014));
-        sectors[i] += (activity - sectors[i]) * (1 - Math.exp(-dt * 9));
-      }
+    strain.fill(0);
+    tangential.fill(0);
+    bubbleTally.fill(0);
+    let sum = 0;
+    let rotation = 0;
+    let rawShear = 0;
+    let visibleSectors = 0;
+    const { ux, uy } = flow;
+    const tracking = $('ceiling-ok').checked;
+    const excluded = $('occlude').checked;
+    for (const [i, sector, tx, ty, x0, x1, y0, y1] of pixels) {
+      if (!tracking || (excluded && (sector === 2 || sector === 3))) continue;
+      const u = ux[i];
+      const v = uy[i];
+      const tangent = u * tx + v * ty;
+      accum[sector] += Math.hypot(u, v);
+      tangential[sector] += tangent;
+      const normalX = (ux[x1] - ux[x0]) * 0.5;
+      const normalY = (uy[y1] - uy[y0]) * 0.5;
+      const cross = (uy[x1] - uy[x0] + ux[y1] - ux[y0]) * 0.5;
+      strain[sector] += Math.hypot(Math.SQRT2 * normalX, Math.SQRT2 * normalY, cross);
     }
+    for (const bubble of thermal.bubbles) {
+      if (!bubble.active || bubble.phase < 0.86) continue;
+      if (bubble.y < 0.5 && Math.abs(bubble.x - 0.5) < 0.045) continue;
+      bubbleTally[sectorAt(bubble.x - .5, bubble.y - .5)]++;
+    }
+    const alpha = 1 - Math.exp(-dt * 9);
+    for (let i = 0; i < sectorCount; i++) {
+      if (!tracking || (excluded && (i === 2 || i === 3))) {
+        sectors[i] = 0;
+        shear[i] = 0;
+        bubbleSectors[i] = 0;
+        continue;
+      }
+      sum += accum[i];
+      rotation += tangential[i];
+      visibleSectors++;
+      const speed = accum[i] / counts[i];
+      const angularOrder = Math.abs(tangential[i]) / Math.max(accum[i], 0.000001);
+      const deformation = strain[i] / counts[i];
+      const mix = clamp((deformation / 0.008) * (1 - 0.62 * angularOrder)
+        + (1 - angularOrder) * clamp(speed / 0.014) * 0.71);
+      sectors[i] += (clamp(speed / 0.038) - sectors[i]) * alpha;
+      shear[i] += (mix - shear[i]) * alpha;
+      bubbleSectors[i] += (clamp(bubbleTally[i] / 12) - bubbleSectors[i]) * alpha;
+      rawShear += shear[i];
+    }
+    spin = Math.max(-1, Math.min(1, rotation / Math.max(1, sum, pixels.length * 0.034)));
+    sensedShear = visibleSectors ? rawShear / visibleSectors : 0;
   }
 
   function step(dt) {
-    t = Math.min(duration, t + dt);
-    const newPhase = cues.findLastIndex((start) => start <= t);
-    if (newPhase !== phase) setPhase(newPhase);
-    const pour = smooth(12, 13.2, t) * (1 - smooth(22.7, 26, t));
-    const heat = (0.27 + 0.73 * smooth(0, 10, t)) * (1 - smooth(12.5, 20, t));
+    const experiment = tankMode();
+    simClock += dt;
+    updateJets();
+    if (experiment) experimentTime += dt;
+    else {
+      t = Math.min(duration, t + dt);
+      const newPhase = cues.findLastIndex((start) => start <= t);
+      if (newPhase !== phase) setPhase(newPhase);
+    }
+    const pour = experiment ? 0 : smooth(12, 13.2, t) * (1 - smooth(22.7, 26, t));
+    const heat = experiment ? 0 : (0.27 + 0.73 * smooth(0, 10, t)) * (1 - smooth(12.5, 20, t));
     stir *= Math.exp(-dt / 4.8);
-    const trace = program(t) * (0.92 + 0.08 * Math.sin(t * 2.1)) + pour * 0.23;
+    const trace = (experiment ? 0 : program(t) * (0.92 + 0.08 * Math.sin(t * 2.1))) + pour * 0.23;
     tea += (clamp(trace + stir) - tea) * (1 - Math.exp(-dt * 6));
     const mode = activeMode();
-    const drive = mode === 'tea' ? tea : mode === 'fader' ? fader() : program(t);
+    const outlets = levels();
+    const drive = mode === 'tea' ? tea : mode === 'fader' || experiment ? fader() : program(t);
     pump = stopped ? 0 : pump + (drive - pump) * (1 - Math.exp(-dt * (drive > pump ? 0.66 : 0.55)));
+    thermal.step(dt, heater());
     carry += dt * 90;
     const mix = Number($('mix').value) / 100;
     while (carry >= 1) {
-      flow.step(pump, mix);
-      waves.step(pump);
+      flow.step(pump, mix, outlets);
+      waves.step(pump, outlets, thermal.boil);
       carry -= 1;
     }
     sense(dt);
-    water.update(dt, pump);
-    audio.update({ t, dt, stage: phase, pour, heat, sectors, standby: !$('ceiling-ok').checked });
-    if (t >= duration) setRunning(false);
+    water.update(dt, activity());
+    audio.update({ t: experiment ? experimentTime : t, dt, stage: experiment ? 2 : phase, pour, heat,
+      sectors, shear, spin, boil: thermal.boil, bubbleSectors, standby: !$('ceiling-ok').checked });
+    if (!experiment && t >= duration) setRunning(false);
   }
 
   function circle(x, y, r, fill, stroke, width = 1) {
@@ -298,6 +498,13 @@
           ctx.lineWidth = 2.5;
           ctx.stroke();
         }
+        if (shear[i] > 0.01) {
+          ctx.beginPath();
+          ctx.arc(x, y, rInner + 6, start, start + (end - start) * shear[i]);
+          ctx.strokeStyle = '#efad73';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
       }
     } else {
       circle(x, y, r, '#182117', null);
@@ -318,32 +525,48 @@
     circle(x, y, tableR, '#181e15', '#65725a');
     circle(x, y, tableR * 0.53, '#222d1a', '#a9bb82');
     for (let i = 0; i < 3; i++) {
-      const wave = ((t * (0.2 + tea * .5) + i / 3) % 1);
+      const wave = ((simClock * (0.2 + tea * .5) + i / 3) % 1);
       const opacity = 0.1 + (1 - wave) * tea * 0.6;
       circle(x, y, tableR * (0.09 + wave * 0.41), null, 'rgba(204,225,158,' + opacity + ')');
     }
-    if (!plan) label('茶卓', x, y + tableR + 14, { align: 'center', size: 10 });
+    if (!plan) label(tr('Tea table', '茶卓'), x, y + tableR + 14, { align: 'center', size: 10 });
 
-    const jetX = x + scale * flow.inletRadius * Math.cos(flow.inletAngle);
-    const jetY = y + scale * flow.inletRadius * Math.sin(flow.inletAngle);
-    circle(jetX, jetY, 3, '#d6dfbc', '#4e5f3e');
-    if (isWide && !plan) {
+    const pumpSettings = levels();
+    flow.outlets.forEach(({angle, radius}, index) => {
+      const px = x + scale * radius * Math.cos(angle);
+      const py = y + scale * radius * Math.sin(angle);
+      const level = pump * pumpSettings[index];
+      const lit = Math.abs(level) > 0.012;
+      const color = !lit ? '#80846e' : level > 0 ? '#d2eb9d' : '#efad73';
+      circle(px, py, plan ? 2 : 2.8, color, '#222c1f');
+      if (!plan && lit) line(px, py, px - Math.sin(angle) * level * 17, py + Math.cos(angle) * level * 17, color);
+      if (sensor && r > 135) {
+        label(String(index + 1).padStart(2, '0'), x + r * 0.95 * Math.cos(angle), y + r * 0.95 * Math.sin(angle),
+          { align: 'center', size: 8, color });
+      }
+    });
+    if (!plan) for (const bubble of thermal.bubbles) {
+      if (!bubble.active || bubble.phase < 0.86) continue;
+      const bx = x + (bubble.x - .5) * scale;
+      const by = y + (bubble.y - .5) * scale;
+      const grow = Math.max(0, bubble.phase - 1);
+      circle(bx, by, 1 + grow * 5, null, 'rgba(222,236,203,' + ((1 - grow) * .65) + ')');
+    }
+    if (isWide && !plan && !sensor) {
       const yMark = y + r * .59;
       const xMark = x + Math.sqrt(r * r - (yMark - y) ** 2);
       line(xMark + 4, yMark, w - 64, yMark, '#717b5b');
-      label('水際', w - 20, yMark, { align: 'right' });
-      line(jetX + 7, jetY, w - 64, jetY, '#717b5b');
-      label('流入口', w - 20, jetY, { align: 'right' });
+      label(tr('Waterline', '水際'), w - 20, yMark, { align: 'right' });
     }
     if (sensor && !$('ceiling-ok').checked) {
       ctx.fillStyle = '#080a07cc';
       ctx.fillRect(x - 82, y - 16, 164, 32);
-      label('追跡停止 · 待機ミックス', x, y, { align: 'center', color: '#eeeede' });
+      label(tr('Tracking off · Standby audio', '追跡停止 · 待機ミックス'), x, y, { align: 'center', color: '#eeeede' });
     }
   }
 
   $('play').addEventListener('click', () => {
-    if (!running && t >= duration) reset();
+    if (!running && !tankMode() && t >= duration) reset();
     setRunning(!running);
   });
   $('restart').addEventListener('click', () => { reset(); setRunning(true); });
@@ -351,26 +574,32 @@
     if (audio.enabled) audio.mute();
     else {
       try { if (!await audio.enable()) throw new Error('Audio unavailable'); }
-      catch { $('audio-text').textContent = '音声を利用できません'; return; }
+      catch { $('audio-text').textContent = tr('Audio unavailable', '音声を利用できません'); return; }
     }
     $('audio').setAttribute('aria-pressed', audio.enabled);
-    $('audio-text').textContent = audio.enabled ? '音をオフ' : '音をオン';
+    $('audio-text').textContent = audio.enabled ? tr('Mute', '音をオフ') : tr('Enable sound', '音をオン');
+    refreshUI();
   });
   $('stir').addEventListener('click', () => {
+    if (tankMode()) $('mode').value = 'tea';
     if (t >= duration) reset();
     stir = Math.min(1, stir + 0.85);
-    if (!running) setRunning(true);
+    setRunning(true);
   });
   $('stop-pump').addEventListener('click', () => {
     stopped = !stopped;
     if (stopped) pump = 0;
-    $('stop-pump').textContent = stopped ? 'ポンプ停止を解除' : 'ポンプを停止';
+    $('stop-pump').textContent = stopped ? tr('Release pump stop', 'ポンプ停止を解除') : tr('Stop pumps', 'ポンプを停止');
     $('stop-pump').setAttribute('aria-pressed', stopped);
     refreshUI();
     dirty = true;
   });
   for (const name of ['fader', 'mix', 'mode', 'tea-ok', 'ceiling-ok', 'occlude']) {
     $(name).addEventListener('input', () => {
+      if (name === 'mode') {
+        if (!tankMode()) scoreMode = inputMode();
+        setRunning(running);
+      }
       sense(0.08);
       refreshUI();
       dirty = true;
@@ -378,7 +607,8 @@
   }
   for (const button of cueButtons) {
     button.addEventListener('click', () => {
-      reset(cues[Number(button.dataset.cue)]);
+      if (tankMode()) $('mode').value = scoreMode;
+      reset(cues[Number(button.dataset.cue)], true);
       setRunning(true);
     });
   }
@@ -395,8 +625,10 @@
     $('camera-bar').hidden = !spatial;
     $('speed-legend').hidden = !spatial || mode !== 'stream';
     const [name, unit, caption] = !spatial && mode === 'surface'
-      ? ['上面 · 水面', 'Ø 6.0 m', spatialUnavailable ? 'この環境では上面表示を使用しています。' : 'Box300の3D表示を読み込み中']
-      : viewText[mode];
+      ? [tr('Overhead · Water', '上面 · 水面'), 'Ø 6.0 m', spatialUnavailable
+        ? tr('Overhead view is active on this device.', 'この環境では上面表示を使用しています。')
+        : tr('Loading the Box300 scene', 'Box300の3D表示を読み込み中')]
+      : viewText[mode][language === 'ja' ? 1 : 0];
     $('view-label').textContent = name;
     $('view-unit').textContent = unit;
     $('view-caption').textContent = caption;
@@ -418,9 +650,37 @@
     if (document.fullscreenElement) await document.exitFullscreen();
     else await $('stage').requestFullscreen();
   });
+  const translations = [];
+  for (const element of document.querySelectorAll('[data-ja], [data-ja-aria-label], [data-ja-title], [data-ja-aria-valuetext]')) {
+    if (element.dataset.ja !== undefined) translations.push([element, null, element.textContent, element.dataset.ja]);
+    for (const [attr, key] of [['aria-label','jaAriaLabel'], ['title','jaTitle'], ['aria-valuetext','jaAriaValuetext']]) {
+      if (element.dataset[key] !== undefined) translations.push([element, attr, element.getAttribute(attr), element.dataset[key]]);
+    }
+  }
+
+  $('language').addEventListener('click', () => {
+    language = language === 'en' ? 'ja' : 'en';
+    document.documentElement.lang = language;
+    document.title = tr('te(a)chno — Box300 Water Score', 'te(a)chno — Box300 水面のスコア');
+    for (const [element, attr, english, japanese] of translations) {
+      const value = tr(english, japanese);
+      if (attr) element.setAttribute(attr, value);
+      else element.textContent = value;
+    }
+    $('language').textContent = tr('日本語', 'English');
+    $('language').lang = tr('ja', 'en');
+    $('language').setAttribute('aria-label', tr('Switch to Japanese', '英語に切り替える'));
+    $('audio-text').textContent = audio.enabled ? tr('Mute', '音をオフ') : tr('Enable sound', '音をオン');
+    $('stop-pump').textContent = stopped ? tr('Release pump stop', 'ポンプ停止を解除') : tr('Stop pumps', 'ポンプを停止');
+    for (let i = 0; i < pumpSliders.length; i++) showPumpSetting(i);
+    setRunning(running);
+    setView(selectedView);
+    refreshUI();
+  });
+
   setView('surface');
   import('./scene3d.js').then(({ TeaScene }) => {
-    scene = new TeaScene(canvas3d, flow, water, waves, () => {
+    scene = new TeaScene(canvas3d, flow, water, waves, thermal, () => {
       for (const preset of cameraButtons) preset.setAttribute('aria-pressed', 'false');
     });
     canvas3d.addEventListener('webglcontextlost', (event) => {
@@ -455,7 +715,7 @@
         nextUI = now + 125;
       }
     }
-    if (current3D()) scene.render(dt, t, pump, wasRunning);
+    if (current3D()) scene.render(dt, simClock, pump, levels(), wasRunning);
     else if (wasRunning || dirty) draw();
     dirty = false;
     requestAnimationFrame(frame);

@@ -150,3 +150,39 @@ footer { padding: 14px 0 26px; border-top: 1px solid var(--line); }
   .camera-bar button { padding-inline: 5px; }
   .overlay { left: 12px; right: 12px; }
 }
+
+.mast-actions { display: flex; align-items: center; gap: 12px; }
+#language { min-height: 28px; padding-inline: 9px; white-space: nowrap; color: var(--ink); }
+.geometry > div > span { color: var(--soft); font-size: 11px; letter-spacing: .08em; }
+.geometry strong > span { display: inline; color: inherit; font-size: inherit; letter-spacing: normal; }
+.cues button .cue-name { color: inherit; font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.tank-lab { border-block-start: 1px solid #576347; margin-top: 13px; padding-top: 9px; }
+.tank-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.tank-head h2 { font-size: 16px; letter-spacing: .025em; }
+.tank-head output { font-size: 11px; }
+.tank-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 5px; }
+.tank-presets button { padding: 2px; min-height: 35px; line-height: 1.22; font-size: 12px; background: #151a11; }
+.tank-presets button[aria-pressed=true] { border-color: #a3b377; color: #e2f2be; background: #232b1a; }
+#boil-toggle[aria-pressed=true] { color: #ffd3a8; border-color: #c08b5f; background: #2f2319; }
+.heater-row { font-size: 12px; }
+#temperature { color: #edc7a2; }
+#heater-value { margin-left: auto; margin-right: 7px; }
+.tank-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }
+.tank-meters > div { padding: 3px 4px 2px; border-top: 1px solid var(--line); color: var(--soft); font-size: 11px; }
+.tank-meters output { display: block; font-size: 14px; }
+.pump-detail { margin-top: 4px; color: var(--soft); font-size: 12px; }
+.pump-detail p, #tank-output { margin: 3px 0 0; color: var(--soft); font-size: 10px; line-height: 1.4; }
+.pump-detail .tank-presets { grid-template-columns: 1fr 1fr; }
+#pump-bank { margin-top: 7px; }
+.pump-row { display: grid; grid-template-columns: 23px minmax(0,1fr) 49px; align-items: center; gap: 5px; min-height: 26px; border-top: 1px solid #24291f; font-variant-numeric: tabular-nums; }
+.pump-row input { width: 100%; margin: 0; accent-color: var(--olive); }
+.pump-row output { text-align: right; font-size: 11px; }
+@media (max-width: 500px) {
+  .mast-actions { gap: 5px; }
+  .masthead { gap: 8px; }
+  .masthead > div { gap: 5px; }
+  .mast-actions a { display: none; }
+  .tabs button { padding-inline: 3px; font-size: 10px; }
+  .view-name { font-size: 11px; letter-spacing: 0; }
+  .camera-bar button { padding-inline: 4px; font-size: 10px; }
+}

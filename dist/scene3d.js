@@ -1,5 +1,6 @@
 import * as THREE from './three.module.js';
 import { buildRoom } from './room3d.js';
+import { BasinEffects } from './basin-effects.js';
 import './water3d.js';
 
 const BASE = 0.22;
@@ -23,7 +24,7 @@ class Streamlines {
     this.seeds = [];
     this.steps = 66;
     this.palette = [];
-    this.speedMax = 0.037;
+    this.speedMax = 0.079;
     this.velocity = [0, 0];
     this.midVelocity = [0, 0];
     for (let i = 0; i < 256; i++) {
@@ -118,7 +119,7 @@ class Streamlines {
 }
 
 export class TeaScene {
-  constructor(canvas, flow, water, waves, onOrbit) {
+  constructor(canvas, flow, water, waves, thermal, onOrbit) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
@@ -136,6 +137,8 @@ export class TeaScene {
     this.water = new window.TeaWater3D(THREE, flow, water);
     this.water.bindWaves(waves);
     this.scene.add(this.water.surface);
+    this.basinEffects = new BasinEffects(flow, thermal);
+    this.scene.add(this.basinEffects.group);
     this.streamlines = new Streamlines(flow, waves);
     this.scene.add(this.streamlines.object);
 
@@ -235,7 +238,7 @@ export class TeaScene {
     this.dirty = true;
   }
 
-  render(dt, t, pump, running) {
+  render(dt, t, pump, outlets, running) {
     const ease = 1 - Math.exp(-dt * 9);
     let moving = false;
     for (const key of ['azimuth', 'elevation', 'radius', 'targetY']) {
@@ -259,7 +262,8 @@ export class TeaScene {
     this.camera.lookAt(0, targetY, 0);
     this.room.overhead.visible = elevation < 1.12;
     this.camera.updateProjectionMatrix();
-    this.water.update(running ? dt : 0, pump);
+    this.water.update(running ? dt : 0, pump * Math.max(...outlets.map(Math.abs)));
+    this.basinEffects.update(t, pump, outlets, this.mode === 'stream');
     if (this.mode === 'stream' && (this.lastLineTime < 0 || Math.abs(t - this.lastLineTime) > .22)) {
       this.streamlines.update();
       this.lastLineTime = t;

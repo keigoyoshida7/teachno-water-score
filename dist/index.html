@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080908">
-<meta name="description" content="茶の水面から環状水槽へ、水面の動きから音へ。te(a)chno のブラウザ・シミュレーション。">
-<title>te(a)chno — Box300 水面のスコア</title>
+<meta name="description" content="An audiovisual simulation of the te(a)chno annular basin at Box300.">
+<title>te(a)chno — Box300 Water Score</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script>
@@ -17,128 +17,164 @@
 <body>
 <div class="shell">
   <header class="masthead">
-    <div><span class="light"></span> te(a)chno <span class="mast-divider"></span> MUTEK.JP 企画案 / Box300</div>
-    <a href="#notes">モデルについて <span aria-hidden="true">↓</span></a>
+    <div><span class="light"></span> te(a)chno <span class="mast-divider"></span> <span data-ja="MUTEK.JP 企画案 / Box300">MUTEK.JP Proposal / Box300</span></div>
+    <div class="mast-actions">
+      <a href="#notes"><span data-ja="モデルについて">About the model</span> <span aria-hidden="true">↓</span></a>
+      <button id="language" type="button" class="quiet" lang="ja" aria-label="Switch to Japanese">日本語</button>
+    </div>
   </header>
 
   <main>
     <section class="intro" aria-labelledby="title">
       <div>
-        <p class="eyebrow"><span class="index">01</span> &nbsp; MoN Takanawa · Box300 空間スタディ</p>
+        <p class="eyebrow"><span class="index">01</span> &nbsp; <span data-ja="MoN Takanawa · Box300 空間スタディ">MoN Takanawa · Box300 Spatial Study</span></p>
         <h1 id="title">te(a)chno<span class="title-dot">.</span></h1>
       </div>
       <div class="intro-text">
-        <h2>水面のスコア</h2>
-        <p>Box300の暗がりに、直径6 mの水面を置く。<br>一杯の茶が起こす流れを、光と音でたどる。</p>
+        <h2 data-ja="水面のスコア">Water Score</h2>
+        <p><span data-ja="Box300の暗がりに、直径6 mの水面を置く。">A six-metre basin sits in the dark of Box300.</span><br><span data-ja="一杯の茶が起こす流れを、光と音でたどる。">Light and sound trace the current set in motion by a cup of tea.</span></p>
       </div>
     </section>
 
     <div class="instrument">
-      <section class="view" aria-label="環状水槽のビュー">
+      <section class="view" aria-label="Annular basin view" data-ja-aria-label="環状水槽のビュー">
         <div class="view-bar">
-          <div class="view-name"><span class="light"></span> 環状水槽 <span class="num">/ 01</span></div>
-          <div class="tabs" aria-label="表示の切り替え">
-            <button type="button" data-view="surface" aria-pressed="true">水面 3D</button>
-            <button type="button" data-view="stream" aria-pressed="false">流線 3D</button>
-            <button type="button" data-view="sensor" aria-pressed="false">センサー</button>
-            <button type="button" data-view="plan" aria-pressed="false">平面図</button>
+          <div class="view-name"><span class="light"></span> <span data-ja="環状水槽">Annular basin</span> <span class="num">/ 01</span></div>
+          <div class="tabs" aria-label="Select view" data-ja-aria-label="表示の切り替え">
+            <button type="button" data-view="surface" aria-pressed="true" data-ja="水面 3D">Water 3D</button>
+            <button type="button" data-view="stream" aria-pressed="false" data-ja="流線 3D">Streamlines 3D</button>
+            <button type="button" data-view="sensor" aria-pressed="false" data-ja="センサー">Sensors</button>
+            <button type="button" data-view="plan" aria-pressed="false" data-ja="平面図">Plan</button>
           </div>
         </div>
         <div class="stage" id="stage">
-          <canvas id="space3d" tabindex="0" aria-label="Box300の3Dモデル。ドラッグまたは矢印キーで視点移動。スクロールまたはプラスとマイナスでズーム。"></canvas>
-          <canvas id="basin" hidden role="img" aria-label="上から見た環状水槽。中央の乾いた島と茶卓を浅い水面が囲む。"></canvas>
-          <div class="overlay"><span id="view-label">Box300 · 水面シェーダー</span><span id="view-unit">Ø 6.0 m</span></div>
-          <div class="stage-foot" id="view-caption">ドラッグで回転 · ホイール / ピンチでズーム</div>
-          <div class="speed-legend" id="speed-legend" hidden aria-label="流速の色。青から赤へ相対的に速い">
-            <span>相対流速</span><div class="speed-colors"></div><div><span>遅い</span><span>速い</span></div>
+          <canvas id="space3d" tabindex="0" aria-label="Box300 3D model. Drag or use the arrow keys to orbit. Scroll or use plus and minus to zoom." data-ja-aria-label="Box300の3Dモデル。ドラッグまたは矢印キーで視点移動。スクロールまたはプラスとマイナスでズーム。"></canvas>
+          <canvas id="basin" hidden role="img" aria-label="Overhead view of the annular basin. Shallow water surrounds the dry island and tea table." data-ja-aria-label="上から見た環状水槽。中央の乾いた島と茶卓を浅い水面が囲む。"></canvas>
+          <div class="overlay"><span id="view-label">Box300 · Water surface</span><span id="view-unit">Ø 6.0 m</span></div>
+          <div class="stage-foot" id="view-caption">Drag to orbit · scroll or pinch to zoom</div>
+          <div class="speed-legend" id="speed-legend" hidden aria-label="Relative flow speed, from slow in blue to fast in red" data-ja-aria-label="流速の色。青から赤へ相対的に速い">
+            <span data-ja="相対流速">Relative speed</span><div class="speed-colors"></div><div><span data-ja="遅い">Slow</span><span data-ja="速い">Fast</span></div>
           </div>
-          <div class="camera-bar" id="camera-bar" aria-label="視点プリセット">
-            <button data-camera="venue" type="button" aria-pressed="false">会場</button>
-            <button data-camera="audience" type="button" aria-pressed="false">客席</button>
-            <button data-camera="balcony" type="button" aria-pressed="true">斜め上</button>
-            <button data-camera="overhead" type="button" aria-pressed="false">真上</button>
-            <button id="fullscreen" type="button" aria-label="全画面" title="全画面">⤢</button>
+          <div class="camera-bar" id="camera-bar" aria-label="Camera presets" data-ja-aria-label="視点プリセット">
+            <button data-camera="venue" type="button" aria-pressed="false" data-ja="会場">Room</button>
+            <button data-camera="audience" type="button" aria-pressed="false" data-ja="客席">Audience</button>
+            <button data-camera="balcony" type="button" aria-pressed="true" data-ja="斜め上">Elevated</button>
+            <button data-camera="overhead" type="button" aria-pressed="false" data-ja="真上">Overhead</button>
+            <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen" data-ja-aria-label="全画面" data-ja-title="全画面">⤢</button>
           </div>
         </div>
-        <div class="geometry" aria-label="企画書の水槽寸法">
-          <div><span>水槽外径</span><strong>6.0 <small>m</small></strong></div>
-          <div><span>乾いた島</span><strong>3.0 <small>m</small></strong></div>
-          <div><span>水深</span><strong>20 <small>mm</small></strong></div>
-          <div><span>水量</span><strong>約 424 <small>L</small></strong></div>
+        <div class="geometry" aria-label="Basin dimensions from the proposal" data-ja-aria-label="企画書の水槽寸法">
+          <div><span data-ja="水槽外径">Outer diameter</span><strong>6.0 <small>m</small></strong></div>
+          <div><span data-ja="乾いた島">Dry island</span><strong>3.0 <small>m</small></strong></div>
+          <div><span data-ja="水深">Depth</span><strong>20 <small>mm</small></strong></div>
+          <div><span data-ja="水量">Volume</span><strong><span data-ja="約 424">≈ 424</span> <small>L</small></strong></div>
         </div>
       </section>
 
-      <aside class="console" aria-label="シミュレーション操作">
+      <aside class="console" aria-label="Simulation controls" data-ja-aria-label="シミュレーション操作">
         <div class="console-head">
-          <span class="eyebrow"><span class="index">02</span> &nbsp; 操作卓</span>
-          <span class="status" id="transport-status">一時停止</span>
+          <span class="eyebrow"><span class="index">02</span> &nbsp; <span data-ja="操作卓">Control desk</span></span>
+          <span class="status" id="transport-status">Paused</span>
         </div>
         <div class="transport">
-          <button class="primary" id="play" type="button"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-text">再生</span></button>
-          <button class="square" id="restart" type="button" aria-label="最初から" title="最初から">↺</button>
-          <button class="quiet" id="audio" type="button" aria-pressed="false"><span id="audio-text">音をオン</span></button>
+          <button class="primary" id="play" type="button"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-text">Play</span></button>
+          <button class="square" id="restart" type="button" aria-label="Restart" title="Restart" data-ja-aria-label="最初から" data-ja-title="最初から">↺</button>
+          <button class="quiet" id="audio" type="button" aria-pressed="false"><span id="audio-text">Enable sound</span></button>
         </div>
-        <div class="score">
-          <div class="score-meta"><span>上演の進行</span><output id="time">00:00 / 01:20</output></div>
-          <div class="progress"><span id="progress"></span></div>
-          <div class="cues" aria-label="進行を選ぶ">
-            <button type="button" data-cue="0" aria-pressed="true"><span>01</span>加熱</button>
-            <button type="button" data-cue="1" aria-pressed="false"><span>02</span>注湯</button>
-            <button type="button" data-cue="2" aria-pressed="false"><span>03</span>浸出</button>
-            <button type="button" data-cue="3" aria-pressed="false"><span>04</span>鎮静</button>
+        <section class="tank-lab" aria-labelledby="tank-title">
+          <div class="tank-head">
+            <h2 id="tank-title" data-ja="水槽実験">Tank study</h2>
+            <output id="pump-count">0 / 13</output>
           </div>
-          <p id="cue-description" aria-live="polite">湯を沸かす音と、部屋の気配から始まる。</p>
+          <div class="tank-presets" role="group" aria-label="Flow presets" data-ja-aria-label="流れのプリセット">
+            <button type="button" data-preset="cw" aria-pressed="false" data-ja="時計回り">Clockwise</button>
+            <button type="button" data-preset="collision" aria-pressed="false" data-ja="対向する流れ">Opposing jets</button>
+            <button type="button" id="boil-toggle" aria-pressed="false">Boil</button>
+          </div>
+          <div class="range-row heater-row">
+            <label for="heater" data-ja="加熱">Heater</label><output id="heater-value" for="heater">0%</output><output id="temperature" for="heater">20.0 °C</output>
+            <input id="heater" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="tank-meters">
+            <div><span data-ja="循環">Circulation</span><output id="circulation-value">0%</output></div>
+            <div><span data-ja="せん断">Shear</span><output id="shear-value">0%</output></div>
+            <div><span data-ja="沸騰">Boiling</span><output id="boil-value">0%</output></div>
+          </div>
+          <details class="pump-detail">
+            <summary data-ja="13基のポンプを個別に調整">Adjust the 13 pumps</summary>
+            <div class="tank-presets">
+              <button type="button" data-preset="ccw" aria-pressed="false" data-ja="反時計回り">Counterclockwise</button>
+              <button type="button" data-preset="off" aria-pressed="false" data-ja="すべて停止">All off</button>
+            </div>
+            <p data-ja="負の値は反時計回り、正の値は時計回り。0で停止します。">Negative values drive the jet counterclockwise. Positive values drive it clockwise. At zero, the jet stops.</p>
+            <div id="pump-bank"></div>
+          </details>
+          <p id="tank-output">Enable sound to hear the current, shear and bubbles.</p>
+        </section>
+        <div class="score">
+          <div class="score-meta"><span data-ja="上演の進行">Performance score</span><output id="time">00:00 / 01:20</output></div>
+          <div class="progress"><span id="progress"></span></div>
+          <div class="cues" aria-label="Select performance cue" data-ja-aria-label="進行を選ぶ">
+            <button type="button" data-cue="0" aria-pressed="true"><span>01</span><span class="cue-name" data-ja="加熱">Heat</span></button>
+            <button type="button" data-cue="1" aria-pressed="false"><span>02</span><span class="cue-name" data-ja="注湯">Pour</span></button>
+            <button type="button" data-cue="2" aria-pressed="false"><span>03</span><span class="cue-name" data-ja="浸出">Infuse</span></button>
+            <button type="button" data-cue="3" aria-pressed="false"><span>04</span><span class="cue-name" data-ja="鎮静">Settle</span></button>
+          </div>
+          <p id="cue-description" aria-live="polite">The sound of the kettle and the room opens the score.</p>
         </div>
         <div class="control">
-          <label for="mode">ポンプの入力</label>
+          <label for="mode" data-ja="ポンプの入力">Pump input</label>
           <select id="mode">
-            <option value="tea">茶の表面 · ライブ</option>
-            <option value="fader">手動フェーダー · ライブ</option>
-            <option value="installation">プログラム · インスタレーション</option>
+            <option value="tea" data-ja="茶の表面 · ライブ">Tea surface · live</option>
+            <option value="fader" data-ja="手動フェーダー · ライブ">Manual fader · live</option>
+            <option value="installation" data-ja="プログラム · インスタレーション">Programmed · installation</option>
+            <option value="tank" data-ja="水槽実験 · 13基のポンプ">Tank study · 13 pumps</option>
           </select>
           <div class="tea-controls">
-            <button type="button" class="quiet" id="stir">茶を揺らす</button>
-            <div class="mini-meter"><span>茶の表面運動</span><div class="progress"><span id="tea-level"></span></div></div>
+            <button type="button" class="quiet" id="stir" data-ja="茶を揺らす">Stir the tea</button>
+            <div class="mini-meter"><span data-ja="茶の表面運動">Tea surface motion</span><div class="progress"><span id="tea-level"></span></div></div>
           </div>
-          <div class="range-row" id="fader-row" hidden><label for="fader">フェーダー</label><output id="fader-value">55%</output><input id="fader" type="range" min="0" max="100" value="55"></div>
-          <div class="range-row"><label for="mix">せん断の拡散</label><output id="mix-value">中</output><input id="mix" type="range" min="0" max="100" value="50" aria-describedby="mix-help"><span id="mix-help">左ほど流れがなじみ、右ほど速度差が残る。</span></div>
-          <div class="range-row"><span>ポンプ指令</span><output id="pump-value">0%</output><div class="progress"><span id="pump-level"></span></div></div>
+          <div class="range-row" id="fader-row" hidden><label for="fader" data-ja="フェーダー">Fader</label><output id="fader-value">55%</output><input id="fader" type="range" min="0" max="100" value="55"></div>
+          <div class="range-row"><label for="mix" data-ja="せん断の拡散">Shear diffusion</label><output id="mix-value">Medium</output><input id="mix" type="range" min="0" max="100" value="50" aria-describedby="mix-help"><span id="mix-help" data-ja="左ほど流れがなじみ、右ほど速度差が残る。">Left smooths velocity differences. Right preserves them longer.</span></div>
+          <div class="range-row"><span data-ja="ポンプ指令">Pump command</span><output id="pump-value">0%</output><div class="progress"><span id="pump-level"></span></div></div>
         </div>
         <details class="sensing">
-          <summary>追跡・停止のテスト</summary>
-          <label><input type="checkbox" id="tea-ok" checked> 茶の追跡</label>
-          <label><input type="checkbox" id="ceiling-ok" checked> 天井カメラの追跡</label>
-          <label><input type="checkbox" id="occlude"> 人による遮蔽</label>
-          <button class="quiet" type="button" aria-pressed="false" id="stop-pump">ポンプを停止</button>
-          <p id="sensor-status" aria-live="polite">茶と水槽を追跡中。</p>
+          <summary data-ja="追跡・停止のテスト">Test tracking and stop</summary>
+          <label><input type="checkbox" id="tea-ok" checked> <span data-ja="茶の追跡">Tea tracking</span></label>
+          <label><input type="checkbox" id="ceiling-ok" checked> <span data-ja="天井カメラの追跡">Overhead camera tracking</span></label>
+          <label><input type="checkbox" id="occlude"> <span data-ja="人による遮蔽">Performer occlusion</span></label>
+          <button class="quiet" type="button" aria-pressed="false" id="stop-pump">Stop pump</button>
+          <p id="sensor-status" aria-live="polite">Tea and basin tracking active.</p>
         </details>
       </aside>
     </div>
 
-    <section class="signal" aria-label="水面から音までの経路">
-      <div><span>01 / 入力</span><strong>茶の表面</strong><p>卓上カメラで揺れを読む。</p></div>
-      <div><span>02 / 循環</span><strong>接線方向の給水</strong><p>ポンプが環状水槽に流れを起こす。</p></div>
-      <div><span>03 / 計測</span><strong>天井カメラ</strong><p>水面の動きを12区画で捉える。</p></div>
-      <div><span>04 / 発音</span><strong>器の音</strong><p>区画ごとの動きで音の密度、音色、方向が変わる。</p></div>
+    <section class="signal" aria-label="Signal path from water surface to sound" data-ja-aria-label="水面から音までの経路">
+      <div><span data-ja="01 / 入力">01 / Input</span><strong data-ja="茶の表面">Tea surface</strong><p data-ja="卓上カメラで揺れを読む。">A close camera reads surface motion.</p></div>
+      <div><span data-ja="02 / 循環">02 / Circulation</span><strong data-ja="接線方向の給水">Tangential jets</strong><p data-ja="ポンプが環状水槽に流れを起こす。">Pumps drive the flow around the basin.</p></div>
+      <div><span data-ja="03 / 計測">03 / Sensing</span><strong data-ja="天井カメラ">Overhead camera</strong><p data-ja="水面の動きを12区画で捉える。">Surface motion is measured across 12 sectors.</p></div>
+      <div><span data-ja="04 / 発音">04 / Sound</span><strong data-ja="器の音">Vessel sounds</strong><p data-ja="区画ごとの流れと乱れが、音の密度・音色・方向を変える。">Current and local agitation shape density, timbre and direction.</p></div>
     </section>
 
     <section class="notes" id="notes" aria-labelledby="notes-title">
-      <div><p class="eyebrow"><span class="index">03</span> &nbsp; 参照と実装</p><h2 id="notes-title">モデルについて</h2></div>
+      <div><p class="eyebrow"><span class="index">03</span> &nbsp; <span data-ja="参照と実装">References and model</span></p><h2 id="notes-title" data-ja="モデルについて">About the model</h2></div>
       <div>
-        <p>企画書 v4 の平面計画と、加熱・注湯・浸出・鎮静の進行をもとにした試作。Box300の形と材質はMoN Takanawaの公開写真と約300㎡の面積を参考に再構成し、約12.25 × 24.5 m、天井高6 mと仮定しています。12 m四方は企画書の設置範囲です。注湯の近接音は水槽のセンシングと分け、器の音を左右へ振り分けます。会場案は4方向のスピーカーとサブウーファーです。</p>
-        <p>水流は、環状の境界と接線方向の駆動を持つ、深さ方向を平均化した2次元の格子ボルツマンモデルです。水槽内の循環と、水深20 mmにおける微小な水位変動を計算します。水中の流入口は接線方向に駆動します。波の振幅は試作時の設定です。通路は水面の上を渡る想定です。仮想カメラは計算した水面の運動を区画ごとに集計します。水面ビューは光の反射と屈折をシェーダーで描き、流線ビューは同じ計算から得た流速ベクトルに沿って線を引きます。色は相対流速を示します。器と注湯の音は合成です。進行80秒、センサー12区画、流れと音の対応はこのページ用の設定です。現地の流速・水位・波高は実機での計測が必要です。</p>
+        <p data-ja="企画書 v4 の平面計画と、加熱・注湯・浸出・鎮静の進行をもとにした試作です。Box300は公開写真と約300㎡の面積を参考に、約12.25 × 24.5 m、天井高6 mとして再構成しました。12 m四方は企画書の設置範囲です。注湯の近接音は水槽の計測から独立しています。ブラウザはステレオで再生し、企画書では4方向のスピーカーとサブウーファーを想定しています。">The spatial layout and the Heat, Pour, Infuse and Settle cues follow proposal v4. The Box300 model draws on public photographs and the published floor area of about 300 m². It assumes a room of 12.25 × 24.5 m with a 6 m ceiling. The proposal places the installation in a 12 m square. The close-miked pour has its own audio path. This page plays in stereo, while the proposal specifies four perimeter speakers and a subwoofer.</p>
+        <p data-ja="水槽実験では、企画書 v4 の循環系をもとに13基の接線方向ジェットと加熱・沸騰を試します。各ジェットは方向と出力を個別に調整できます。「対向する流れ」では噴流ごとの強さを時間差で変えます。循環とせん断は数値モデルの相対値です。常圧で約100℃に達すると沸騰し、加熱と冷却は短縮時間で進みます。蒸気の描画は近似です。実機の流速、熱伝達や沸騰の規模は現地での計測が必要です。">The tank study extends the v4 recirculation loop with 13 independently adjustable tangential jets and a heating and boiling control. The opposing-jet preset staggers the strength of each jet. The circulation and shear displays report relative model values. At atmospheric pressure the model boils near 100 °C. Heating and cooling run on a compressed clock, and the vapor is an illustrative rendering. Flow rates, heat transfer and the scale of boiling would require measurements on the physical installation.</p>
+        <p data-ja="流れは深さ方向を平均化した格子ボルツマンモデルで計算し、水深20 mmの微小な水位変動も計算します。通路は水面の上を渡る想定です。仮想カメラは水面の運動を区画ごとに集計します。水面ビューは反射と屈折を描き、流線ビューは流速に沿って線を引きます。色は相対流速を示します。器と注湯の音は合成です。進行80秒、センサー12区画、流れと音の対応はこのページ用の設定です。">A depth-averaged lattice Boltzmann model computes the current, alongside a model of small surface-height changes in 20 mm of water. The crossing sits above the water. A virtual overhead camera groups motion by sector. The surface view renders reflection and refraction. The streamline view traces the computed velocity field, with color indicating relative speed. Vessel and pouring sounds are synthesized. The 80-second score, 12 sensing sectors and sound mappings are set for this page.</p>
         <ul class="refs">
-          <li>te(a)chno — MUTEK Proposal v4、pp. 7, 11–15（提供資料）</li>
-          <li><a href="https://montakanawa.jp/facilities/box300/">MoN Takanawa、Box300 公式案内 ↗</a></li>
-          <li><a href="https://www.hanmoto.com/bd/isbn/9784152092564">フィリップ・ボール『流れ　自然が創り出す美しいパターン』 ↗</a></li>
+          <li data-ja="te(a)chno — MUTEK Proposal v4、pp. 7, 11–15（提供資料）">te(a)chno — MUTEK Proposal v4, pp. 7, 11–15 (supplied)</li>
+          <li><a href="https://montakanawa.jp/facilities/box300/" data-ja="MoN Takanawa、Box300 公式案内 ↗">MoN Takanawa, official Box300 venue guide ↗</a></li>
+          <li><a href="https://www.hanmoto.com/bd/isbn/9784152092564" data-ja="フィリップ・ボール『流れ　自然が創り出す美しいパターン』 ↗">Philip Ball, Flow, Japanese edition ↗</a></li>
           <li><a href="https://philipball.co.uk/wp-content/uploads/2015/02/water_essay.pdf">Philip Ball, Water and the Science of Fluid Motion ↗</a></li>
           <li><a href="https://doi.org/10.1209/0295-5075/17/6/001">Qian, d’Humières &amp; Lallemand, Lattice BGK Models for Navier–Stokes Equation ↗</a></li>
+          <li><a href="https://www.nist.gov/pml/owm/si-units-temperature" data-ja="NIST、水の沸点">NIST, boiling point of water</a></li>
           <li><a href="https://doi.org/10.1103/PhysRevE.65.046308">Guo, Zheng &amp; Shi, Discrete Lattice Effects on the Forcing Term ↗</a></li>
         </ul>
       </div>
     </section>
   </main>
-  <footer><span>te(a)chno</span><span>環状水槽のシミュレーション</span></footer>
+  <footer><span>te(a)chno</span><span data-ja="環状水槽のシミュレーション">Annular basin simulation</span></footer>
 </div>
 </body>
 </html>
