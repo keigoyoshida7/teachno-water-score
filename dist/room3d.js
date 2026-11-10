@@ -121,8 +121,16 @@ function buildShell(room, material) {
     standard(0x4c4e48, 0.95), 0, 0.001, 0, false);
   stripe.rotation.x = -Math.PI / 2;
 
-  const longWall = new THREE.MeshStandardMaterial({ map: makeSurfaceMap('wall', LENGTH), roughness: 0.61, metalness: 0.1 });
-  const shortWall = new THREE.MeshStandardMaterial({ map: makeSurfaceMap('wall', WIDTH), roughness: 0.64, metalness: 0.1 });
+  function wallMaterial(length, roughness) {
+    const map = makeSurfaceMap('wall', length);
+    return new THREE.MeshStandardMaterial({
+      map, roughness, metalness: 0.1,
+      // Low, baked room bounce keeps seams legible beyond the lit installation.
+      emissive: 0x909aa2, emissiveMap: map, emissiveIntensity: 0.94
+    });
+  }
+  const longWall = wallMaterial(LENGTH, 0.61);
+  const shortWall = wallMaterial(WIDTH, 0.64);
   for (const sign of [-1, 1]) {
     const side = mesh(room, new THREE.PlaneGeometry(LENGTH, HEIGHT), longWall, sign * WIDTH / 2, HEIGHT / 2, 0, false);
     side.rotation.y = -sign * Math.PI / 2;
