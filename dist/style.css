@@ -28,7 +28,7 @@ button:hover, select:hover { border-color: var(--olive); color: var(--olive); }
 .intro { display: flex; align-items: flex-end; gap: clamp(30px, 7vw, 105px); padding: 22px 0 19px; }
 .eyebrow { margin: 0; color: var(--soft); font-size: 12px; letter-spacing: .16em; }
 .index { color: var(--olive); }
-h1 { margin: 4px 0 0; font-weight: 400; font-size: clamp(62px, 8.4vw, 128px); line-height: .99; letter-spacing: -.067em; }
+h1 { margin: 4px 0 0; font-weight: 400; font-size: clamp(42px, 5.1vw, 74px); line-height: .99; letter-spacing: -.067em; }
 .title-dot { color: var(--olive); margin-left: .08em; }
 h2 { margin: 0; font-size: clamp(21px, 2.2vw, 34px); font-weight: 400; letter-spacing: .055em; }
 .intro-text { padding-bottom: 2px; }
@@ -116,7 +116,7 @@ footer { padding: 14px 0 26px; border-top: 1px solid var(--line); }
   .masthead { min-height: 48px; font-size: 10px; letter-spacing: .045em; }
   .masthead > div { gap: 7px; }
   .intro { display: block; padding: 18px 0 18px; }
-  h1 { font-size: clamp(62px, 14vw, 94px); }
+  h1 { font-size: clamp(43px, 10vw, 60px); }
   .intro-text { margin-top: 8px; }
   .intro-text p { font-size: 12px; }
   .instrument { grid-template-columns: 1fr; gap: 10px; }
