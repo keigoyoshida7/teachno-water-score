@@ -2,13 +2,15 @@ import * as THREE from './three.module.js';
 import { buildRoom } from './room3d.js';
 import { BasinEffects } from './basin-effects.js';
 import './water3d.js';
+import { ProjectionStudy } from './projection.js';
+import { SpatialStudy } from './spatial-study.js';
 
 const BASE = 0.22;
 const TAU = 2 * Math.PI;
 const VIEWS = {
   balcony: { azimuth: 0.52, elevation: 0.53, radius: 7.7, targetY: .32 },
   audience: { azimuth: 0.30, elevation: 0.262, radius: 5.75, targetY: .32 },
-  venue: { azimuth: 0.25, elevation: 0.205, radius: 10.25, targetY: 1.12 },
+  venue: { azimuth: 0.14, elevation: 0.28, radius: 9.7, targetY: 1.75 },
   overhead: { azimuth: 0.001, elevation: 1.544, radius: 5.61, targetY: .23 }
 };
 const SPEED_STOPS = [
@@ -139,6 +141,9 @@ export class TeaScene {
     this.scene.add(this.water.surface);
     this.basinEffects = new BasinEffects(flow, thermal);
     this.scene.add(this.basinEffects.group);
+    this.projections = new ProjectionStudy(this.scene, flow, water);
+    this.spatialStudy = new SpatialStudy(this.scene, this.room.speakers, flow);
+    this.study = {projection:'scrim', overlay:false, upper:false, sectors:[], boil:0};
     this.streamlines = new Streamlines(flow, waves);
     this.scene.add(this.streamlines.object);
 
@@ -233,6 +238,11 @@ export class TeaScene {
     this.dirty = true;
   }
 
+  setStudy(study) {
+    if (this.study.projection !== study.projection || this.study.overlay !== study.overlay || this.study.upper !== study.upper) this.dirty = true;
+    this.study = study;
+  }
+
   reset() {
     this.basinEffects.wake.reset();
     this.lastLineTime = -1;
@@ -270,6 +280,11 @@ export class TeaScene {
       this.streamlines.update();
       this.lastLineTime = t;
     }
+    this.projections.update(elapsed, t, {mode:this.study.projection, level:.85, overlay:this.study.overlay});
+    this.spatialStudy.update(t, this.study.sectors, this.study.boil, this.study.upper, this.mode === 'sound');
+    this.room.props.traverse(object => {
+      if (object.name === 'Proposed upper main') object.visible = this.study.upper;
+    });
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
   }
