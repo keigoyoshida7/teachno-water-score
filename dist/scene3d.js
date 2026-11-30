@@ -15,7 +15,7 @@ const VIEWS = {
   audience: { azimuth: .94, elevation: .11, radius: 10.8, targetY: .50 },
   venue: { azimuth: .50, elevation: .43, radius: 26.3, targetY: 1.90 },
   overhead: { azimuth: .001, elevation: 1.544, radius: 14.0, targetY: .23 },
-  service: { azimuth: 2.32, elevation: .41, radius: 20.7, targetY: 2.1 }
+  service: { azimuth: -.44, elevation: .52, radius: 21, targetY: 2.0 }
 };
 const SPEED_STOPS = [
   [0, new THREE.Color('#274ad4')], [.20, new THREE.Color('#2e9be8')],
