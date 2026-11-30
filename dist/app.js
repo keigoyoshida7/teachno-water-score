@@ -31,6 +31,8 @@
       ['Box300 · 水面シェーダー', 'Ø 6.0 m', 'ドラッグで回転 · ホイール / ピンチでズーム']],
     stream: [['Box300 · Flow streamlines', 'Ø 6.0 m', 'Start Clockwise or Opposing jets to see the streamlines'],
       ['Box300 · 流速場の流線', 'Ø 6.0 m', '「時計回り」か「対向する流れ」で流線を表示']],
+    sound: [['Box300 · Spatial sound study', '4 mains + sub / optional +4', 'Numbered speakers · Pale current objects · Stereo browser preview'],
+      ['Box300 · 空間音響スタディ', '4方向＋サブ / 上層4点を比較', '番号はスピーカー · 淡い点は流れの音像 · 試聴はステレオ']],
     sensor: [['Overhead · Virtual camera', '12 sectors', 'Outer marks show motion. Inner marks show shear and counterflow.'],
       ['上面 · 仮想カメラ', '12 区画', '外側の目盛は動き、内側の目盛はせん断や逆流の強さ']],
     plan: [['Plan · Proposal footprint', '12 × 12 m', 'Dashed line: Ø 9 m viewing edge. White squares: speakers.'],
@@ -277,6 +279,13 @@
   }
 
   function refreshUI() {
+    const projectionNotes = {
+      scrim: ['Three gauze panels outside the water. Check contrast and audience routes.', '水槽外側に紗幕3面。明るさと観覧動線を検討します。'],
+      sails: ['Three inclined planes above the perimeter. Keep the ceiling camera view clear.', '外周上空の斜面3面。天井カメラの視野を空けます。'],
+      water: ['Low-contrast light on water. Test reflections and tracking interference.', '水面への淡い投光。反射と追跡への影響を検証します。'],
+      off: ['The water remains visible under the room lighting.', '会場の照明で水面を見せます。']
+    };
+    $('projection-note').textContent = tr(...projectionNotes[$('projection').value]);
     $('time').value = tankMode() ? tr('Lab ', '実験 ') + elapsed(experimentTime) : elapsed(t) + ' / ' + elapsed(duration);
     $('progress').style.width = percent(t / duration);
     $('tea-level').style.width = percent(tea);
@@ -698,10 +707,14 @@
     });
   }
   function current3D() {
-    return scene && (selectedView === 'surface' || selectedView === 'stream');
+    return scene && (selectedView === 'surface' || selectedView === 'stream' || selectedView === 'sound');
   }
 
   function setView(mode) {
+    if (scene && mode === 'sound' && selectedView !== 'sound') {
+      scene.setCamera('venue');
+      for (const button of cameraButtons) button.setAttribute('aria-pressed', button.dataset.camera === 'venue');
+    }
     selectedView = mode;
     for (const tab of viewButtons) tab.setAttribute('aria-pressed', tab.dataset.view === mode);
     const spatial = Boolean(current3D());
@@ -730,6 +743,22 @@
       for (const preset of cameraButtons) preset.setAttribute('aria-pressed', preset === button);
     });
   }
+  for (const id of ['projection', 'projection-overlay', 'upper-speakers']) {
+    $(id).addEventListener('change', () => {
+      if (scene && id === 'projection') {
+        setView('surface');
+        scene.setCamera('venue');
+        for (const button of cameraButtons) button.setAttribute('aria-pressed', button.dataset.camera === 'venue');
+      }
+      if (scene && id === 'upper-speakers') {
+        setView('sound');
+        scene.setCamera('venue');
+        for (const button of cameraButtons) button.setAttribute('aria-pressed', button.dataset.camera === 'venue');
+      }
+      refreshUI();
+      dirty = true;
+    });
+  }
   $('fullscreen').hidden = !document.fullscreenEnabled;
   $('fullscreen').addEventListener('click', async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -746,7 +775,7 @@
   $('language').addEventListener('click', () => {
     language = language === 'en' ? 'ja' : 'en';
     document.documentElement.lang = language;
-    document.title = tr('te(a)chno — Box300 Water Score', 'te(a)chno — Box300 水面のスコア');
+    document.title = tr('te(a)chne — Box300 Water Score', 'te(a)chne — Box300 水面のスコア');
     for (const [element, attr, english, japanese] of translations) {
       const value = tr(english, japanese);
       if (attr) element.setAttribute(attr, value);
@@ -770,10 +799,11 @@
     });
     canvas3d.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
-      if (selectedView === 'stream') setView('surface');
+      if (selectedView === 'stream' || selectedView === 'sound') setView('surface');
       spatialUnavailable = true;
       scene = null;
       document.querySelector('[data-view="stream"]').hidden = true;
+      document.querySelector('[data-view="sound"]').hidden = true;
       setView(selectedView);
     });
     scene.resize(w, h);
@@ -782,7 +812,8 @@
     console.warn('3D view unavailable', error);
     spatialUnavailable = true;
     document.querySelector('[data-view="stream"]').hidden = true;
-    setView(selectedView === 'stream' ? 'surface' : selectedView);
+    document.querySelector('[data-view="sound"]').hidden = true;
+    setView(selectedView === 'stream' || selectedView === 'sound' ? 'surface' : selectedView);
   });
   new ResizeObserver(resize).observe($('stage'));
   window.addEventListener('resize', resize);
@@ -800,6 +831,7 @@
         nextUI = now + 125;
       }
     }
+    if (scene) scene.setStudy({projection:$('projection').value, overlay:$('projection-overlay').checked, upper:$('upper-speakers').checked, sectors, boil:thermal.boil});
     if (current3D()) scene.render(dt, simClock, pump, levels(), wasRunning, stopped ? 0 : surge);
     else if (wasRunning || dirty) draw();
     dirty = false;

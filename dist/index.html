@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080908">
-<meta name="description" content="An audiovisual simulation of the te(a)chno annular basin at Box300.">
-<title>te(a)chno — Box300 Water Score</title>
+<meta name="description" content="An audiovisual simulation of the te(a)chne annular basin at Box300.">
+<title>te(a)chne — Box300 Water Score</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script defer src="flow.js"></script>
@@ -17,8 +17,9 @@
 <body>
 <div class="shell">
   <header class="masthead">
-    <div><span class="light"></span> te(a)chno <span class="mast-divider"></span> <span data-ja="MUTEK.JP 企画案 / Box300">MUTEK.JP Proposal / Box300</span></div>
+    <div><span class="light"></span> te(a)chne <span class="mast-divider"></span> <span data-ja="MUTEK.JP 企画案 / Box300">MUTEK.JP Proposal / Box300</span></div>
     <div class="mast-actions">
+      <a href="https://keigoyoshida7.github.io/teachno-water-score/">Box1000</a>
       <a href="#notes"><span data-ja="モデルについて">About the model</span> <span aria-hidden="true">↓</span></a>
       <button id="language" type="button" class="quiet" lang="ja" aria-label="Switch to Japanese">日本語</button>
     </div>
@@ -28,7 +29,7 @@
     <section class="intro" aria-labelledby="title">
       <div>
         <p class="eyebrow"><span class="index">01</span> &nbsp; <span data-ja="MoN Takanawa · Box300 空間スタディ">MoN Takanawa · Box300 Spatial Study</span></p>
-        <h1 id="title">te(a)chno<span class="title-dot">.</span></h1>
+        <h1 id="title">te(a)chne<span class="title-dot">.</span></h1>
       </div>
       <div class="intro-text">
         <h2 data-ja="水面のスコア">Water Score</h2>
@@ -43,6 +44,7 @@
           <div class="tabs" aria-label="Select view" data-ja-aria-label="表示の切り替え">
             <button type="button" data-view="surface" aria-pressed="true" data-ja="水面 3D">Water 3D</button>
             <button type="button" data-view="stream" aria-pressed="false" data-ja="流線 3D">Streamlines 3D</button>
+            <button type="button" data-view="sound" aria-pressed="false" data-ja="空間音響">Sound 3D</button>
             <button type="button" data-view="sensor" aria-pressed="false" data-ja="センサー">Sensors</button>
             <button type="button" data-view="plan" aria-pressed="false" data-ja="平面図">Plan</button>
           </div>
@@ -118,6 +120,20 @@
           </details>
           <p id="tank-output">Enable sound to hear the current, shear and bubbles.</p>
         </section>
+        <section class="spatial-control" aria-labelledby="spatial-control-title">
+          <h2 id="spatial-control-title" data-ja="投影と空間音響">Projection and spatial sound</h2>
+          <label for="projection" data-ja="投影する面">Projection surface</label>
+          <select id="projection">
+            <option value="scrim" data-ja="自立する紗幕 · 3面">Freestanding gauze · 3 panels</option>
+            <option value="sails" data-ja="外周上空の斜めの面 · 3面">Perimeter sails · 3 planes</option>
+            <option value="water" data-ja="水面への投光">Light on water</option>
+            <option value="off" data-ja="映像を消す">Projection off</option>
+          </select>
+          <p id="projection-note"></p>
+          <label class="check"><input type="checkbox" id="projection-overlay"> <span data-ja="投影機と照射範囲の線を表示">Show projector throw outlines</span></label>
+          <label class="check"><input type="checkbox" id="upper-speakers"> <span data-ja="上層4点を追加して比較">Compare with four upper speakers</span></label>
+          <p data-ja="基本は4方向＋サブ。ブラウザ試聴はステレオです。">Baseline: four mains + sub. Browser listening is stereo.</p>
+        </section>
         <div class="score">
           <div class="score-meta"><span data-ja="上演の進行">Performance score</span><output id="time">00:00 / 01:20</output></div>
           <div class="progress"><span id="progress"></span></div>
@@ -163,6 +179,35 @@
       <div><span data-ja="04 / 発音">04 / Sound</span><strong data-ja="器の音">Vessel sounds</strong><p data-ja="区画ごとの流れと乱れが、音の密度・音色・方向を変える。">Current and local agitation shape density, timbre and direction.</p></div>
     </section>
 
+    <section class="study-notes" aria-labelledby="projection-title">
+      <div><p class="eyebrow" data-ja="躯体から独立した映像">Images independent of the building</p><h2 id="projection-title" data-ja="水面の動きを、別の面へ">Let the water reach another surface</h2></div>
+      <div class="study-content">
+        <div class="study-grid">
+          <article><h3 data-ja="自立する紗幕">Freestanding gauze</h3><p data-ja="水槽外周の半径3.9 mに3面。高さ0.4〜2.7 mの薄い映像を、背後の水面や人と重ねます。通路と観覧動線の検討が必要です。">Three curved panels at a radius of 3.9 m carry a thin image between 0.4 and 2.7 m high, layered with the water and people behind. Keep access and audience routes open.</p></article>
+          <article><h3 data-ja="外周上空の斜面">Perimeter sails</h3><p data-ja="水面外側の上空、高さ約3.85〜4.48 mに3面を配置。中央の天井カメラの視野を空ける案です。吊り点、支持材、観客からの視認性を確認します。">Three inclined planes sit over the perimeter at about 3.85–4.48 m. Their placement leaves the central camera view open as a design aim. Check supports, suspension points and visibility from the audience.</p></article>
+          <article><h3 data-ja="水面の光">Light on water</h3><p data-ja="低いコントラストの光を水に重ね、動きに伴う反射を見せます。実際の水面は鏡面性が強く、均一なスクリーンにはなりません。">A low-contrast image follows the water and its reflections. Real water is strongly specular; image visibility depends on the light and viewing angles.</p></article>
+        </div>
+        <p data-ja="提供PDF『te(a)chne Proposal v1』p.6の斜めの映像面、p.11の水面像を、Box300向けの案へ展開しています。素材、投影機の位置と照射線は今回の検討案で、明るさやレンズの実測計算ではありません。投影模様を実際の流れと誤認しないよう、実写で追跡との両立を検証します。">The inclined image planes on p.6 and water imagery on p.11 of the supplied te(a)chne Proposal v1 inform these Box300 options. Materials, projector positions and throw outlines are proposed studies, without photometric or lens calculations. Test the camera with real projection so moving image patterns are not mistaken for physical flow.</p>
+      </div>
+    </section>
+    <section class="study-notes" aria-labelledby="audio-title">
+      <div><p class="eyebrow" data-ja="Guillaume Piccarreta / gcodeとの相談に向けて">For discussion with Guillaume Piccarreta / gcode</p><h2 id="audio-title" data-ja="水際を巡り、上へほどける音">Sound around the rim and above</h2></div>
+      <div class="study-content">
+        <div class="study-grid">
+          <article><h3 data-ja="茶卓の直接音">The tea table</h3><p data-ja="注湯や器の近接音を中心に残します。水槽を経由しない経路を保ち、小さな動作と広い音場の距離感を作ります。">Keep the direct pour and vessel sounds close to the centre, with a path independent of basin sensing. Small gestures establish the scale of the wider field.</p></article>
+          <article><h3 data-ja="水面の音像">The water field</h3><p data-ja="12区画の動きとせん断から、音の密度・音色・位置を作ります。13基のポンプ、計測区画、スピーカー数は独立に設計します。">Motion and shear across twelve sensing sectors shape density, timbre and position. The thirteen pumps, sensing sectors and loudspeaker count are separate design choices.</p></article>
+          <article><h3 data-ja="上層の気配">A height layer</h3><p data-ja="元案の4方向＋サブに、高さ4.7 mの4点を加える案を比較。沸騰の音や残響を上へ移し、下の流れとの違いを作ります。">Compare the original four mains + sub with four optional speakers at 4.7 m. Boiling textures and reverberation could rise while the current remains close to the water.</p></article>
+        </div>
+        <p data-ja="「空間音響」ビューの番号はスピーカー、淡い点は音像の配置案です。ブラウザは左右のステレオで、Spatの多チャンネル処理は未接続です。会場の複数の位置で、指向性・音量・遅延・定位方式を調整する前提です。">In Sound 3D, numbers mark speakers and pale points mark proposed sound objects. The browser plays stereo; a multichannel spatial engine such as Spat is a proposed next stage. Tune aiming, gain, delay and rendering method from several audience positions.</p>
+        <div class="audio-downloads"><a href="Box300-discussion.md" download data-ja="相談メモを保存">Save discussion notes</a><a href="Box300-audio-layout.json" download data-ja="配置データを保存">Save audio layout</a></div>
+        <details><summary data-ja="相談したいこと">Questions for the discussion</summary><ol>
+          <li data-ja="水際を歩く観客に、4方向だけでどこまで定位を感じさせるか。上層4点の効果は何か。">How stable is localization for an audience walking around the water, and what do four upper positions add?</li>
+          <li data-ja="近い位置・遠い位置で何を測り、直接音と加工音のレベルや遅延をどう合わせるか。">Which near and far listening positions should determine aiming, gain, delay and the balance of direct and processed sound?</li>
+          <li data-ja="流れを局所的な音像に、沸騰や残響を広がりにする場合、どの定位方式と広がり方が適切か。">Which rendering and spread suit focused current objects and diffuse boiling textures?</li>
+          <li data-ja="座標軸、映像から音までの遅延、追跡が止まった時のフェードをどう揃えるか。">How should coordinates, camera-to-sound latency and dropout fades be agreed?</li>
+        </ol></details>
+      </div>
+    </section>
     <section class="notes" id="notes" aria-labelledby="notes-title">
       <div><p class="eyebrow"><span class="index">03</span> &nbsp; <span data-ja="参照と実装">References and model</span></p><h2 id="notes-title" data-ja="モデルについて">About the model</h2></div>
       <div>
@@ -182,7 +227,7 @@
       </div>
     </section>
   </main>
-  <footer><span>te(a)chno</span><span data-ja="環状水槽のシミュレーション">Annular basin simulation</span></footer>
+  <footer><span>te(a)chne</span><span data-ja="環状水槽のシミュレーション">Annular basin simulation</span></footer>
 </div>
 </body>
 </html>

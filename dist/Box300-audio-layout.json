@@ -1,0 +1,438 @@
+{
+  "title": "te(a)chne — Box300 discussion coordinates",
+  "date": "2026-11-30",
+  "status": "Proposed discussion reference. Positions are schematic and require venue survey and calibration.",
+  "coordinateSystem": {
+    "units": "metres",
+    "origin": "Floor below the centre of the annular basin",
+    "x": "Positive toward the right when facing the stage/access side from the front audience",
+    "y": "Positive upward",
+    "z": "Positive toward the front audience",
+    "accessCrossingDirection": "Negative z",
+    "positionOrder": [
+      "x",
+      "y",
+      "z"
+    ],
+    "angleRadians": "atan2(z, x). Increasing angle appears clockwise on a plan with x right and z down.",
+    "purpose": "Shared geometry reference. OSC address conventions, routing, axis conversion and final calibration require agreement."
+  },
+  "geometry": {
+    "roomAssumption": {
+      "widthX": 12.25,
+      "lengthZ": 24.5,
+      "heightY": 6
+    },
+    "installationEnvelope": {
+      "widthX": 12,
+      "lengthZ": 12
+    },
+    "basin": {
+      "outerRadius": 3,
+      "innerRadius": 1.5,
+      "waterDepth": 0.02,
+      "waterSurfaceY": 0.22,
+      "approximateLitres": 424.11500823
+    }
+  },
+  "playback": {
+    "browser": "Stereo preview",
+    "baseline": {
+      "mainSpeakerIds": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "subwooferIds": [
+        "sub"
+      ]
+    },
+    "optionalHeightLayer": {
+      "additionalSpeakerIds": [
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "outputChannelAssignments": "To be agreed",
+    "calibration": "Tune gain, delay, speaker aiming and coverage at several near and far audience positions around the rim."
+  },
+  "speakers": [
+    {
+      "id": 1,
+      "layer": "lower",
+      "optional": false,
+      "position": [
+        -5.04,
+        1.82,
+        -5.04
+      ]
+    },
+    {
+      "id": 2,
+      "layer": "lower",
+      "optional": false,
+      "position": [
+        5.04,
+        1.82,
+        -5.04
+      ]
+    },
+    {
+      "id": 3,
+      "layer": "lower",
+      "optional": false,
+      "position": [
+        5.04,
+        1.82,
+        5.04
+      ]
+    },
+    {
+      "id": 4,
+      "layer": "lower",
+      "optional": false,
+      "position": [
+        -5.04,
+        1.82,
+        5.04
+      ]
+    },
+    {
+      "id": 5,
+      "layer": "upper",
+      "optional": true,
+      "position": [
+        -4.7,
+        4.7,
+        -4.7
+      ]
+    },
+    {
+      "id": 6,
+      "layer": "upper",
+      "optional": true,
+      "position": [
+        4.7,
+        4.7,
+        -4.7
+      ]
+    },
+    {
+      "id": 7,
+      "layer": "upper",
+      "optional": true,
+      "position": [
+        4.7,
+        4.7,
+        4.7
+      ]
+    },
+    {
+      "id": 8,
+      "layer": "upper",
+      "optional": true,
+      "position": [
+        -4.7,
+        4.7,
+        4.7
+      ]
+    }
+  ],
+  "subwoofers": [
+    {
+      "id": "sub",
+      "position": [
+        4.92,
+        0.25,
+        -4.36
+      ],
+      "positionReference": "Centre of modeled enclosure",
+      "optional": false
+    }
+  ],
+  "jetSourceAnchors": [
+    {
+      "id": 1,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": -1.32913535,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        0.61961947,
+        0.22,
+        -2.51389501
+      ]
+    },
+    {
+      "id": 2,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": -0.84581341,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        1.71691106,
+        0.22,
+        -1.93799196
+      ]
+    },
+    {
+      "id": 3,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": -0.36249146,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        2.42087901,
+        0.22,
+        -0.91811831
+      ]
+    },
+    {
+      "id": 4,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 0.12083049,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        2.57025276,
+        0.22,
+        0.31208519
+      ]
+    },
+    {
+      "id": 5,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 0.60415243,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        2.13081257,
+        0.22,
+        1.47079372
+      ]
+    },
+    {
+      "id": 6,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 1.08747438,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        1.20322891,
+        0.22,
+        2.29256114
+      ]
+    },
+    {
+      "id": 7,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 1.57079633,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        0,
+        0.22,
+        2.58913043
+      ]
+    },
+    {
+      "id": 8,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 2.05411827,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -1.20322891,
+        0.22,
+        2.29256114
+      ]
+    },
+    {
+      "id": 9,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 2.53744022,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -2.13081257,
+        0.22,
+        1.47079372
+      ]
+    },
+    {
+      "id": 10,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 3.02076217,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -2.57025276,
+        0.22,
+        0.31208519
+      ]
+    },
+    {
+      "id": 11,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 3.50408411,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -2.42087901,
+        0.22,
+        -0.91811831
+      ]
+    },
+    {
+      "id": 12,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 3.98740606,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -1.71691106,
+        0.22,
+        -1.93799196
+      ]
+    },
+    {
+      "id": 13,
+      "role": "Jet control and proposed spatial mapping anchor",
+      "angleRadians": 4.47072801,
+      "normalizedSolverRadius": 0.397,
+      "radialMetres": 2.58913043,
+      "position": [
+        -0.61961947,
+        0.22,
+        -2.51389501
+      ]
+    }
+  ],
+  "jetAnchorMapping": {
+    "formula": "world x=(solver x-0.5)*3/flow.outer; world z=(solver y-0.5)*3/flow.outer",
+    "normalizedOuterRadius": 0.46,
+    "normalizedInletRadius": 0.397,
+    "sourceHeightReference": "Water surface. This does not prescribe the acoustic source height.",
+    "audioObjectCount": "Independent from the 13 jets and the playback speaker count"
+  },
+  "sensing": {
+    "count": 12,
+    "sectorHeightReference": 0.22,
+    "sectors": [
+      {
+        "id": 1,
+        "centerAngleRadians": -1.57079633,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 2,
+        "centerAngleRadians": -1.04719755,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 3,
+        "centerAngleRadians": -0.52359878,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 4,
+        "centerAngleRadians": 0,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 5,
+        "centerAngleRadians": 0.52359878,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 6,
+        "centerAngleRadians": 1.04719755,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 7,
+        "centerAngleRadians": 1.57079633,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 8,
+        "centerAngleRadians": 2.0943951,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 9,
+        "centerAngleRadians": 2.61799388,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 10,
+        "centerAngleRadians": 3.14159265,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 11,
+        "centerAngleRadians": 3.66519143,
+        "halfWidthRadians": 0.26179939
+      },
+      {
+        "id": 12,
+        "centerAngleRadians": 4.1887902,
+        "halfWidthRadians": 0.26179939
+      }
+    ],
+    "mask": "Dry island and access crossing, plus temporarily occluded sectors",
+    "projectionInterference": "Projected patterns can produce apparent image motion. Establish a stationary-water baseline and verify masks, capture timing or illumination before using optical flow."
+  },
+  "projectionOptions": {
+    "scrim": {
+      "count": 3,
+      "radius": 3.9,
+      "bottomY": 0.4,
+      "topY": 2.7,
+      "centerAnglesRadians": [
+        0,
+        2.49159265,
+        3.79159265
+      ],
+      "spanRadians": 0.56
+    },
+    "sails": {
+      "count": 3,
+      "approximateLowestY": 3.85,
+      "approximateHighestY": 4.48,
+      "centres": [
+        [
+          -3.8,
+          4.15,
+          -0.8
+        ],
+        [
+          0,
+          4.25,
+          4.2
+        ],
+        [
+          3.8,
+          4.15,
+          -0.8
+        ]
+      ]
+    },
+    "water": {
+      "status": "Illustrative image overlay. Projector brightness, optical performance and readable imagery on moving water have not been established."
+    }
+  },
+  "references": [
+    {
+      "title": "MoN Takanawa official Box300 guide",
+      "url": "https://montakanawa.jp/facilities/box300/"
+    },
+    {
+      "title": "IRCAM Spat project",
+      "url": "https://forum.ircam.fr/projects/detail/spat/"
+    }
+  ]
+}

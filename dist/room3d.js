@@ -238,6 +238,7 @@ function buildAccess(props, material, shadow) {
 }
 
 function buildSpeakers(props, material, shadow) {
+  const speakers = [];
   const grille = new THREE.MeshStandardMaterial({
     roughness: 0.68, metalness: 0.22,
     map: makeCanvas(128, 128, (ctx, width, height) => {
@@ -253,9 +254,9 @@ function buildSpeakers(props, material, shadow) {
       }
     })
   });
-  for (const x of [-5.04, 5.04]) {
-    for (const z of [-5.04, 5.04]) {
+  for (const [x,z] of [[-5.04,-5.04],[5.04,-5.04],[5.04,5.04],[-5.04,5.04]]) {
       const speaker = new THREE.Group();
+      speaker.name = 'Proposed lower main';
       speaker.position.set(x, 0, z);
       speaker.rotation.y = Math.atan2(-x, -z);
       props.add(speaker);
@@ -266,7 +267,24 @@ function buildSpeakers(props, material, shadow) {
       box(speaker, 0.307, 0.526, 0.015, grille, 0, 1.82, 0.151);
       box(speaker, 0.045, 0.018, 0.016, material.brace, 0, 1.59, 0.163, false);
       cable(speaker, [[0.08, 1.57, -0.13], [0.075, 1.31, -0.07], [0.062, 0.16, -0.052], [0.12, 0.018, -0.18], [0.30, 0.014, -0.55]], 0.009, material.rubber);
-    }
+      speakers.push({id:speakers.length+1,layer:'lower',position:[x,1.82,z]});
+  }
+  // Optional height layer for the spatial-audio study.
+  for (const [x,z] of [[-4.7,-4.7],[4.7,-4.7],[4.7,4.7],[-4.7,4.7]]) {
+    const speaker = new THREE.Group();
+    speaker.name = 'Proposed upper main';
+    speaker.position.set(x,4.7,z);
+    speaker.rotation.y = Math.atan2(-x,-z);
+    props.add(speaker);
+    rod(speaker,point(0,.28,0),point(0,1.04,0),.018,material.steel);
+    box(speaker,.18,.045,.18,material.trim,0,1.04,0,false);
+    const cabinet = new THREE.Group();
+    cabinet.rotation.x = Math.atan2(4.7-1.5,Math.hypot(x,z));
+    speaker.add(cabinet);
+    box(cabinet,.28,.46,.24,material.rubber,0,0,0);
+    box(cabinet,.251,.421,.014,grille,0,0,.125);
+    box(cabinet,.036,.014,.014,material.brace,0,-.19,.137,false);
+    speakers.push({id:speakers.length+1,layer:'upper',position:[x,4.7,z]});
   }
   // A low sub enclosure sits by the service corner of the proposed four-point system.
   const sub = new THREE.Group();
@@ -276,6 +294,7 @@ function buildSpeakers(props, material, shadow) {
   contactShadow(sub, shadow, 0, 0.005, 0, 1.20, 1.03, 0.72);
   box(sub, 0.67, 0.49, 0.52, material.rubber, 0, 0.25, 0);
   box(sub, 0.612, 0.428, 0.019, grille, 0, 0.25, 0.265);
+  return speakers;
 }
 
 function buildTeaTable(props, material, shadow) {
@@ -392,8 +411,8 @@ export function buildRoom(scene) {
   buildShell(room, material);
   buildRig(overhead, material);
   buildAccess(props, material, shadow);
-  buildSpeakers(props, material, shadow);
+  const speakers = buildSpeakers(props, material, shadow);
   buildTeaTable(props, material, shadow);
   addLightRig(lighting);
-  return { room, overhead, props, lighting };
+  return { room, overhead, props, lighting, speakers };
 }
