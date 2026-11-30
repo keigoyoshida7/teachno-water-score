@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080908">
+<meta name="description" content="An audiovisual simulation of the te(a)chne annular basin at Box1000.">
+<title>te(a)chne — Box1000 Water Score</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="config.js"></script>
+<script defer src="flow.js"></script>
+<script defer src="waves.js"></script>
+<script defer src="water.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div><span class="light"></span> te(a)chne <span class="mast-divider"></span> <span data-ja="Box1000 空間構想">Box1000 Spatial Concept</span></div>
+    <div class="mast-actions">
+      <a class="version-link" href="./box300/" data-ja="Box300版">Box300 version</a>
+      <a href="#notes"><span data-ja="モデルについて">About the model</span> <span aria-hidden="true">↓</span></a>
+      <button id="language" type="button" class="quiet" lang="ja" aria-label="Switch to Japanese">日本語</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="eyebrow"><span class="index">01</span> &nbsp; <span data-ja="MoN Takanawa · Box1000 空間スタディ">MoN Takanawa · Box1000 Spatial Study</span></p>
+        <h1 id="title">te(a)chne<span class="title-dot">.</span></h1>
+      </div>
+      <div class="intro-text">
+        <h2 data-ja="水面・気配・音">Water / Atmosphere / Sound</h2>
+        <p><span data-ja="16 mの水面を下階に、立ち上る気配を上階へ。">A sixteen-metre water field below, an atmosphere rising above.</span><br><span data-ja="2階席から、流れ・投影・音の全体を見渡す。">From the balcony, see the flow, projections and sound as one space.</span></p>
+      </div>
+    </section>
+
+    <div class="instrument">
+      <section class="view" aria-label="Annular basin view" data-ja-aria-label="環状水槽のビュー">
+        <div class="view-bar">
+          <div class="view-name"><span class="light"></span> <span data-ja="環状水槽">Annular basin</span> <span class="num">/ 01</span></div>
+          <div class="tabs" aria-label="Select view" data-ja-aria-label="表示の切り替え">
+            <button type="button" data-view="surface" aria-pressed="true" data-ja="水面 3D">Water 3D</button>
+            <button type="button" data-view="stream" aria-pressed="false" data-ja="流線 3D">Streamlines 3D</button>
+            <button type="button" data-view="sound" aria-pressed="false" data-ja="音響">Sound</button>
+            <button type="button" data-view="sensor" aria-pressed="false" data-ja="センサー">Sensors</button>
+            <button type="button" data-view="plan" aria-pressed="false" data-ja="平面図">Plan</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="space3d" tabindex="0" aria-label="Box1000 3D model. Drag or use the arrow keys to orbit. Scroll or use plus and minus to zoom." data-ja-aria-label="Box1000の3Dモデル。ドラッグまたは矢印キーで視点移動。スクロールまたはプラスとマイナスでズーム。"></canvas>
+          <canvas id="basin" hidden role="img" aria-label="Overhead view of the annular basin. Shallow water surrounds the dry island and tea table." data-ja-aria-label="上から見た環状水槽。中央の乾いた島と茶卓を浅い水面が囲む。"></canvas>
+          <div class="overlay"><span id="view-label">Box1000 · Water surface</span><span id="view-unit">Ø 16.0 m</span></div>
+          <div class="stage-foot" id="view-caption">Drag to orbit · scroll or pinch to zoom</div>
+          <div class="speed-legend" id="speed-legend" hidden aria-label="Relative flow speed, from slow in blue to fast in red" data-ja-aria-label="流速の色。青から赤へ相対的に速い">
+            <span data-ja="相対流速">Relative speed</span><div class="speed-colors"></div><div><span data-ja="遅い">Slow</span><span data-ja="速い">Fast</span></div>
+          </div>
+          <div class="camera-bar" id="camera-bar" aria-label="Camera presets" data-ja-aria-label="視点プリセット">
+            <button data-camera="service" type="button" aria-pressed="false" data-ja="回収側">Recovery</button>
+            <button data-camera="venue" type="button" aria-pressed="true" data-ja="会場">Room</button>
+            <button data-camera="audience" type="button" aria-pressed="false" data-ja="客席">Audience</button>
+            <button data-camera="balcony" type="button" aria-pressed="false" data-ja="2階席">Balcony</button>
+            <button data-camera="overhead" type="button" aria-pressed="false" data-ja="真上">Overhead</button>
+            <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen" data-ja-aria-label="全画面" data-ja-title="全画面">⤢</button>
+          </div>
+        </div>
+        <div class="geometry" aria-label="Proposed installation dimensions" data-ja-aria-label="今回提案する水槽寸法">
+          <div><span data-ja="水槽外径">Outer diameter</span><strong>16.0 <small>m</small></strong></div>
+          <div><span data-ja="乾いた島">Dry island</span><strong>6.0 <small>m</small></strong></div>
+          <div><span data-ja="水深">Depth</span><strong>20 <small>mm</small></strong></div>
+          <div><span data-ja="水量">Volume</span><strong><span data-ja="約 3,456">≈ 3,456</span> <small>L</small></strong></div>
+        </div>
+      </section>
+
+      <aside class="console" aria-label="Simulation controls" data-ja-aria-label="シミュレーション操作">
+        <div class="console-head">
+          <span class="eyebrow"><span class="index">02</span> &nbsp; <span data-ja="操作卓">Control desk</span></span>
+          <span class="status" id="transport-status">Paused</span>
+        </div>
+        <div class="transport">
+          <button class="primary" id="play" type="button"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-text">Play</span></button>
+          <button class="square" id="restart" type="button" aria-label="Restart" title="Restart" data-ja-aria-label="最初から" data-ja-title="最初から">↺</button>
+          <button class="quiet" id="audio" type="button" aria-pressed="false"><span id="audio-text">Enable sound</span></button>
+        </div>
+        <section class="tank-lab" aria-labelledby="tank-title">
+          <div class="tank-head">
+            <h2 id="tank-title" data-ja="水槽実験">Tank study</h2>
+            <output id="pump-count">0 / 13</output>
+          </div>
+          <div class="tank-presets" role="group" aria-label="Flow presets" data-ja-aria-label="流れのプリセット">
+            <button type="button" data-preset="cw" aria-pressed="false" data-ja="時計回り">Clockwise</button>
+            <button type="button" data-preset="collision" aria-pressed="false" data-ja="対向する流れ">Opposing jets</button>
+            <button type="button" id="boil-toggle" aria-pressed="false">Boil</button>
+          </div>
+          <div class="strong-flow">
+            <span data-ja="強い水流">High-energy flow</span>
+            <div class="tank-presets" role="group" aria-label="High-energy flow presets" data-ja-aria-label="強い水流のプリセット">
+              <button type="button" data-preset="surge" aria-pressed="false" data-ja="脈動する急流">Pulse surge</button>
+              <button type="button" data-preset="clash" aria-pressed="false" data-ja="衝突する噴流">Jet clash</button>
+            </div>
+          </div>
+          <div class="range-row heater-row">
+            <label for="heater" data-ja="局所ボイラー">Local boilers</label><output id="heater-value" for="heater">0%</output><output id="temperature" for="heater">20.0 °C</output>
+            <input id="heater" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="tank-meters">
+            <div><span data-ja="循環">Circulation</span><output id="circulation-value">0%</output></div>
+            <div><span data-ja="せん断">Shear</span><output id="shear-value">0%</output></div>
+            <div><span data-ja="沸騰">Boiling</span><output id="boil-value">0%</output></div>
+          </div>
+          <details class="pump-detail">
+            <summary data-ja="13基のポンプを個別に調整">Adjust the 13 pumps</summary>
+            <div class="tank-presets">
+              <button type="button" data-preset="ccw" aria-pressed="false" data-ja="反時計回り">Counterclockwise</button>
+              <button type="button" data-preset="off" aria-pressed="false" data-ja="すべて停止">All off</button>
+            </div>
+            <p data-ja="負の値は反時計回り、正の値は時計回り。0で停止します。スライダーを動かすと手動操作に切り替わります。">Negative values drive the jet counterclockwise. Positive values drive it clockwise. At zero, the jet stops. Moving a slider switches to manual control.</p>
+            <div id="pump-bank"></div>
+          </details>
+          <p id="tank-output">Enable sound to hear the current, shear and bubbles.</p>
+        </section>
+        <section class="spatial-control" aria-label="Atmosphere and image" data-ja-aria-label="気配と映像">
+          <div class="range-row"><label for="mist" data-ja="霧の発生">Mist source</label><output id="mist-value">35%</output><input id="mist" type="range" min="0" max="100" value="35"></div>
+          <div class="range-row"><label for="extraction" data-ja="上階の吸気">Upper collection</label><output id="extraction-value">60%</output><input id="extraction" type="range" min="0" max="100" value="60"></div>
+          <div class="systems-actions">
+            <button id="purge" type="button" data-ja="発生を止めて回収">Clear atmosphere</button>
+            <button id="systems-overlay" type="button" aria-pressed="false" data-ja="経路を見る">Show routes</button>
+          </div>
+          <label for="projection" data-ja="独立した投影面">Projection surface</label>
+          <select id="projection">
+            <option value="scrim" data-ja="吊り下げた透過スクリーン">Suspended gauze</option>
+            <option value="sails" data-ja="上空の斜めの投影面">Overhead sails</option>
+            <option value="water" data-ja="水面への投光">Light on water</option>
+            <option value="off" data-ja="映像を消す">Projection off</option>
+          </select>
+          <p id="projection-note"></p>
+          <div class="systems-actions">
+            <button id="drain" type="button" data-ja="撤収の排水を試す">Test water recovery</button>
+            <button id="restore-water" type="button" data-ja="水面を復元">Restore basin</button>
+          </div>
+          <div class="water-balance"><output id="water-remaining">3,456 L</output><span data-ja="水槽 → 回収タンク">Basin → recovery tanks</span><output id="water-recovered">0 L</output></div>
+          <p id="recovery-status"></p>
+        </section>
+        <details class="score-details">
+          <summary data-ja="茶の上演スコア">Tea performance score</summary>
+        <div class="score">
+          <div class="score-meta"><span data-ja="上演の進行">Performance score</span><output id="time">00:00 / 01:20</output></div>
+          <div class="progress"><span id="progress"></span></div>
+          <div class="cues" aria-label="Select performance cue" data-ja-aria-label="進行を選ぶ">
+            <button type="button" data-cue="0" aria-pressed="true"><span>01</span><span class="cue-name" data-ja="加熱">Heat</span></button>
+            <button type="button" data-cue="1" aria-pressed="false"><span>02</span><span class="cue-name" data-ja="注湯">Pour</span></button>
+            <button type="button" data-cue="2" aria-pressed="false"><span>03</span><span class="cue-name" data-ja="浸出">Infuse</span></button>
+            <button type="button" data-cue="3" aria-pressed="false"><span>04</span><span class="cue-name" data-ja="鎮静">Settle</span></button>
+          </div>
+          <p id="cue-description" aria-live="polite">The sound of the kettle and the room opens the score.</p>
+        </div>
+        <div class="control">
+          <label for="mode" data-ja="ポンプの入力">Pump input</label>
+          <select id="mode">
+            <option value="tea" data-ja="茶の表面 · ライブ">Tea surface · live</option>
+            <option value="fader" data-ja="手動フェーダー · ライブ">Manual fader · live</option>
+            <option value="installation" data-ja="プログラム · インスタレーション">Programmed · installation</option>
+            <option value="tank" data-ja="水槽実験 · 13基のポンプ">Tank study · 13 pumps</option>
+          </select>
+          <div class="tea-controls">
+            <button type="button" class="quiet" id="stir" data-ja="茶を揺らす">Stir the tea</button>
+            <div class="mini-meter"><span data-ja="茶の表面運動">Tea surface motion</span><div class="progress"><span id="tea-level"></span></div></div>
+          </div>
+          <div class="range-row" id="fader-row" hidden><label for="fader" data-ja="フェーダー">Fader</label><output id="fader-value">55%</output><input id="fader" type="range" min="0" max="100" value="55"></div>
+          <div class="range-row"><label for="mix" data-ja="せん断の拡散">Shear diffusion</label><output id="mix-value">Medium</output><input id="mix" type="range" min="0" max="100" value="50" aria-describedby="mix-help"><span id="mix-help" data-ja="左ほど流れがなじみ、右ほど速度差が残る。">Left smooths velocity differences. Right preserves them longer.</span></div>
+          <div class="range-row"><span data-ja="ポンプ指令">Pump command</span><output id="pump-value">0%</output><div class="progress"><span id="pump-level"></span></div></div>
+        </div>
+        </details>
+        <details class="sensing">
+          <summary data-ja="追跡・停止のテスト">Test tracking and stop</summary>
+          <label><input type="checkbox" id="tea-ok" checked> <span data-ja="茶の追跡">Tea tracking</span></label>
+          <label><input type="checkbox" id="ceiling-ok" checked> <span data-ja="天井カメラの追跡">Overhead camera tracking</span></label>
+          <label><input type="checkbox" id="occlude"> <span data-ja="人による遮蔽">Performer occlusion</span></label>
+          <button class="quiet" type="button" aria-pressed="false" id="stop-pump">Stop pump</button>
+          <p id="sensor-status" aria-live="polite">Tea and basin tracking active.</p>
+        </details>
+      </aside>
+    </div>
+
+    <section class="signal" aria-label="Signal path from water surface to sound" data-ja-aria-label="水面から音までの経路">
+      <div><span data-ja="下階">Lower level</span><strong data-ja="大きな水面">A large water field</strong><p data-ja="直径16 m、13基の噴流と中央の茶卓。">Sixteen metres, thirteen jets and a central tea table.</p></div>
+      <div><span data-ja="空中">In the air</span><strong data-ja="独立した映像面">Floating image planes</strong><p data-ja="透過スクリーンと斜めの吊り面を比較。">Compare gauze, suspended sails and light on water.</p></div>
+      <div><span data-ja="2階席側">Balcony level</span><strong data-ja="気配の回収">Collect the atmosphere</strong><p data-ja="上部スリットから分離・凝縮装置へ。">Upper slots lead to a demister and a cooled condenser.</p></div>
+      <div><span data-ja="音の高さ">Height in sound</span><strong data-ja="水面から上階へ">From water to air</strong><p data-ja="流れは下層、霧と回収は上層の音へ。">Currents travel below. Mist and collection rise above.</p></div>
+    </section>
+
+    <section class="concept" aria-labelledby="concept-title">
+      <div>
+        <p class="eyebrow" data-ja="Box1000のための構成">A composition for Box1000</p>
+        <h2 id="concept-title" data-ja="床から2階席までを使う">Use the floor and the height</h2>
+      </div>
+      <div class="concept-copy">
+        <p data-ja="下階の客席を平土間の構成に変更し、中央に外径16 m・内径6 mの浅い水槽を置きます。中央の乾いた島に茶卓を設け、北側の渡り床で舞台側の作業空間につなぎます。下階では水際、2階席では水面の全体と宙に浮く映像を体験します。">Reconfigure the lower seating area as a flat floor and place a shallow annular basin, 16 m outside and 6 m inside, at its centre. A dry island holds the tea table, with a north crossing to the stage service area. The lower audience meets the waterline. The rear balcony sees the whole field and the images suspended above it.</p>
+        <p data-ja="水深20 mmで水量は約3,456 L、水だけの質量は約3.46 tです。大型水面は常温の循環系とし、4基の小さなボイラーと霧発生器で局所的に気配を作ります。画面のボイラー昇温は操作のため時間を短縮しています。回収スリットは2階席前方（建物B1F）への新設案です。霧を分離し、蒸気を冷却凝縮して回収します。">At 20 mm depth, the field holds about 3,456 L of water, weighing about 3.46 tonnes. The large field circulates at ambient temperature. Four small boilers and mist generators create local atmospheric sources. Boiler warm-up is time-compressed in the preview. New receiving slots are proposed at the front of the rear balcony, on building B1F. A demister separates droplets and a cooled condenser collects vapor.</p>
+        <p data-ja="終演時は、まず発生を止めて上部の気配を回収し、次に床側の配管から4基の1,000 Lタンクへ水を移します。画面の排水は200 L/分を仮定した20倍速の検討用表示です。霧の動きと投影の見え方も提案を比較するための表現です。">For strike, stop the sources and collect the atmosphere first. Then transfer the liquid through low-level pipes into four 1,000 L recovery tanks. The drain preview assumes 200 L/min and plays at 20× speed. The mist paths and projected images are conceptual visualizations for comparing the proposals.</p>
+      </div>
+    </section>
+
+    <section class="audio-study" aria-labelledby="audio-study-title">
+      <div><p class="eyebrow" data-ja="Guillaume Piccarreta / gcodeとの相談に向けて">For discussion with Guillaume Piccarreta / gcode</p><h2 id="audio-study-title" data-ja="音が水面を巡り、上階へ移る">Sound moves around and above</h2></div>
+      <div>
+        <div class="audio-objects">
+          <article><h3 data-ja="茶卓の音">The tea table</h3><p data-ja="注湯や器の直接音を中心付近に残し、加工する前の距離感を作る。">Keep the direct pour and vessel sounds close to the centre, establishing scale before the processed layers arrive.</p></article>
+          <article><h3 data-ja="水面の音">The water field</h3><p data-ja="12区画の運動、せん断、向きから音の密度・音色・位置を作る。噴流13基とスピーカーの数は独立に設計する。">Use motion, shear and direction from 12 sectors to shape event density, timbre and position. Design the loudspeaker layout independently from the thirteen pumps.</p></article>
+          <article><h3 data-ja="上昇と回収の音">Rise and recovery</h3><p data-ja="霧の発生に伴って音像を高くし、上部の回収に伴って後方へ収束させる。回収機の実音も採取する。">Raise sound objects with the mist, then gather them toward the rear as collection increases. Record the real sound of the collection system as part of the material.</p></article>
+        </div>
+        <p data-ja="配置案は下層8点と上層4点の計12点、低域は会場と相談します。Spatなどへは発音素材とオブジェクト座標、運動量を渡す構成を検討します。下階と2階席の複数位置で、定位方式とスピーカーの向きを比較します。ブラウザ試聴は左右のステレオです。">The proposed layout has eight lower and four upper positions, with bass provision to be discussed with the venue. The handoff to a spatial engine such as Spat would carry sound material, object positions and motion parameters. Compare spatial renderers and speaker aiming from multiple floor and balcony positions. This browser preview plays in stereo.</p>
+        <div class="audio-downloads"><a href="Box1000-discussion.md" download data-ja="相談メモを保存">Save discussion notes</a><button id="audio-layout" type="button" data-ja="音響の配置データを保存">Save audio layout</button></div>
+        <details><summary data-ja="相談したいこと">Questions for the discussion</summary>
+          <ol>
+            <li data-ja="2階席と下階の両方で、中心の茶卓と水面の位置をどう安定して感じさせるか。">How can both the balcony and the floor audience perceive a stable tea-table position and a moving water field?</li>
+            <li data-ja="下層8点・上層4点という配置と、会場既設システムをどう組み合わせるか。">How should the eight lower and four upper positions work with the venue system?</li>
+            <li data-ja="オブジェクトによる定位と、広がりのある拡散場をどこで使い分けるか。">Where should we use focused sound objects, and where should the sound become a diffuse field?</li>
+            <li data-ja="水面計測の遅れ、信頼度低下、吸気・ポンプの実音をどう扱うか。">How should we handle sensing delay, reduced tracking confidence, and the audible pumps and air system?</li>
+            <li data-ja="Max/SpatとのOSC仕様、座標系、リハーサルで必要な校正をどう決めるか。">What OSC messages, coordinate conventions and calibration are needed for a Max/Spat rehearsal?</li>
+          </ol>
+        </details>
+      </div>
+    </section>
+
+    <section class="notes" id="notes" aria-labelledby="notes-title">
+      <div><p class="eyebrow" data-ja="前提と出典">Assumptions and sources</p><h2 id="notes-title" data-ja="現地で詰める寸法と設備">Geometry and systems to verify</h2></div>
+      <div>
+        <p data-ja="公式資料で確認できるのは約1,000㎡、B3F〜B1F、後方の2階席と両側の技術用ギャラリーです。このモデルの室内26 × 38 m・高さ15 m、バルコニー床6 m、水槽径16 m、回収装置・投影機・スピーカーの位置は検討用の仮定です。利用可能な平土間寸法、床荷重、防水、吊り荷重、避難経路、空調風量、凝縮能力と排水先は会場資料と実地調査で確認します。">Public material confirms approximately 1,000 m², levels B3F–B1F, a rear upper balcony and side technical galleries. The 26 × 38 m room, 15 m height, 6 m balcony deck, 16 m basin and all collection, projection and loudspeaker positions are study assumptions. The available flat-floor dimensions, loads, waterproofing, rigging, exits, air volume, condensation capacity and drainage destination need the venue technical pack and a survey.</p>
+        <p data-ja="提供PDFのp.6にある上空の斜面とp.11の周囲を囲む水面像を、独立した投影面の案へ展開しました。素材と投影方式は今回の提案です。霧は立体的な散乱光として扱い、精細な映像を見せる面は透過スクリーンや吊り面で検討します。">The overhead planes on p.6 and the enclosing water imagery on p.11 of the supplied PDF inform the independent projection surfaces. Materials and projection methods are proposed here. Mist contributes volumetric scattered light, while gauze and suspended planes carry more legible images.</p>
+        <p data-ja="水流と微小水位変動を計算し、その運動から音を作ります。ポンプの較正、霧の気流、映像の明るさ、吸気の捕集能力と音響の定位は現場での検証が必要です。既設の吸気口を今回の装置として使えるかは未確認です。">The current and small surface-height changes are simulated, and their motion shapes sound. Pump calibration, air motion, projected brightness, collection performance and sound localization need on-site testing. Use of existing building air intakes for this installation has not been established.</p>
+        <ul class="refs">
+          <li data-ja="te(a)chne Proposal v1、pp. 6, 11–18（提供資料）">te(a)chne Proposal v1, pp. 6, 11–18 (supplied)</li>
+          <li><a href="https://montakanawa.jp/facilities/box1000/" data-ja="MoN Takanawa、Box1000 公式案内 ↗">MoN Takanawa, official Box1000 guide ↗</a></li>
+          <li><a href="https://montakanawa.jp/wp-content/uploads/2026/04/Box1000_sheetmap.pdf" data-ja="Box1000 公式座席表 ↗">Box1000 official seating plan ↗</a></li>
+          <li><a href="https://www.nihonsekkei.co.jp/projects/22620/" data-ja="日本設計、会場の竣工写真 ↗">Nihon Sekkei, photographs of the theatre ↗</a></li>
+          <li><a href="https://montakanawa.jp/facility-usage/" data-ja="施設利用と技術資料 ↗">Venue use and technical documents ↗</a></li>
+          <li><a href="https://www.hse.gov.uk/pubns/priced/hsg258.pdf" data-ja="HSE、局所排気の設計と検証 ↗">HSE, local extraction design and verification ↗</a></li>
+          <li><a href="https://gcode.tools/bio/" data-ja="Guillaume Piccarreta / gcode、プロフィール ↗">Guillaume Piccarreta / gcode, biography ↗</a></li>
+          <li><a href="https://forum.ircam.fr/projects/detail/spat/" data-ja="IRCAM、Spat ↗">IRCAM, Spat ↗</a></li>
+          <li><a href="https://www.hanmoto.com/bd/isbn/9784152092564" data-ja="フィリップ・ボール『流れ』 ↗">Philip Ball, Flow ↗</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <footer><span>te(a)chne</span><span data-ja="Box1000の空間構想">Box1000 spatial study</span></footer>
+</div>
+</body>
+</html>
